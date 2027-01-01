@@ -6,9 +6,14 @@ main{position:absolute;inset:0;background:linear-gradient(90deg,#06071ff7,transp
 body:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#08042222 3px 4px)}
 main[hidden]{display:none}h1{font:italic 1000 min(10vw,16vh)/.84 Arial;letter-spacing:-.08em;transform:scaleX(.91);transform-origin:left;margin:4vh 0;color:#8affff;text-shadow:0 5px #1463b5,0 9px #270563}em{color:#ffca56;text-shadow:0 5px #e34248,0 9px #730b62}button{border:0;background:#61f9ff;color:#100738;box-shadow:0 5px #1770bf;padding:13px 19px;font:bold 15px monospace;cursor:pointer;margin:6px 8px 4px 0}button+button{background:#ff72ae;box-shadow:0 5px #941358}button:hover{background:white}small{letter-spacing:3px;color:#ffdc86}p{font-size:clamp(12px,1.4vw,18px);line-height:1.65;text-shadow:1px 2px #000}#mute{position:absolute;right:2%;top:2%;font-size:12px;background:#130f39cc;box-shadow:none;color:white;border:1px solid #fff5;padding:8px}
 @media(max-aspect-ratio:4/5){canvas{width:156.25vw;height:125vw;left:-28.125vw;right:auto}h1{font-size:15vw}main{background-position:60% center}button{font-size:12px}}
+#coin{position:absolute;left:50%;top:calc(50% + min(31dvh,24.8vw));transform:translate(-50%,-50%);margin:0;white-space:nowrap;background:#ffce49;box-shadow:0 5px #c14c28,0 0 22px #ff952b77;color:#290f39;font-size:min(2.3dvh,1.9vw);padding:min(1.5dvh,1.2vw) 2em;animation:flash 1s steps(2) infinite}
+@keyframes flash{50%{background:#fff3a5}}
+#coin.join{top:calc(50% - min(38dvh,30.4vw));font-size:min(1.8dvh,1.5vw)}
+@media(max-aspect-ratio:4/5){#coin{top:calc(50% + 38vw);font-size:3vw}#coin.join{top:calc(50% - 47vw);font-size:2.6vw}}
 </style>
 <canvas id=c width=1000 height=800></canvas>
 <main id=menu><small>SHAZAM'S ARCADE &nbsp; / &nbsp; 03</small><h1>GALAXY<br><em>OUTLAWS</em></h1><p id=msg></p><div><button id=solo>1P · SOLO</button><button id=duo>2P · CO-OP</button></div></main><button id=mute>SOUND ON</button>
+<button id=coin hidden>INSERT COIN [C]</button>
 <script>
 const g=c.getContext('2d'),atlas=new Image,sky=new Image,ships=[],song=new Audio('outlaws.mp3'),blue='#50edff',pink='#ff5ba2',gold='#ffd559',R=Math.random,{sin,cos,atan2,hypot,PI}=Math,cl=(x,a,b)=>Math.max(a,Math.min(x,b))
 let mode='menu',keys={},pilots,foes,bolts,drops,fx,t,score,high=0,sector,wave,delay,chief,blast,shake,streak,timer,ac,aud=true,drag=null
@@ -27,10 +32,56 @@ for(let j=0;j<d.length;j+=4)if(d[j+1]>Math.max(d[j],d[j+2])+38)d[j+3]=0
 b.putImageData(im,0,0);if(i===0)b.clearRect(0,h*.88,w,h*.12);if(i===1)b.clearRect(0,h*.71,w,h*.29);if(i===3){let full=document.createElement("canvas");full.width=w;full.height=h+100;let q=full.getContext("2d");q.drawImage(atlas,-w,-h+100);let pixels=q.getImageData(0,0,w,h+100),buf=pixels.data;for(let j=0;j<buf.length;j+=4)if(buf[j+1]>Math.max(buf[j],buf[j+2])+38)buf[j+3]=0;q.putImageData(pixels,0,0);a=full}ships.push(a)
 }}
 sky.src='orbit.jpg';atlas.src='fleet.webp'
+let wrecks=[],remaining=0,credits=0
+function wreck(p){
+ wrecks.push({x:p.x,y:p.y,age:0})
+ explode(p,gold,46);explode(p,pink,35);shake=14;tone(100,.74,.13,24)
+}
+function debris(dt){
+ for(let o of wrecks)o.age+=dt
+ wrecks=wrecks.filter(o=>o.age<.87)
+ fx=fx.filter(o=>{o.x+=dt*o.u;o.y+=dt*o.v;return(o.life-=dt)>0})
+}
+function insertCoin(){
+ if(mode!=='continue'&&mode!=='play')return
+ let down=pilots.filter(p=>!p.hp)
+ if(!down.length)return
+ credits++;ac.resume();tone(960,.16,.08,1720)
+ for(let p of down){
+ Object.assign(p,{hp:4,x:pilots.length===1?320:215+p.i*210,y:684,inv:3,cd:0,power:Math.max(2,p.power),bombs:Math.max(2,p.bombs),notice:'BACK IN ACTION',until:t+1.4,tint:gold})
+ }
+ if(mode==='continue'){
+ bolts=bolts.filter(b=>!b.bad);keys={};timer=streak=0;mode='play';music()
+ }
+}
+function countdown(dt){
+ const prev=Math.ceil(remaining)
+ remaining-=dt
+ if(remaining<=0){stop('dead');return}
+ if(prev!==Math.ceil(remaining))tone(remaining<3?880:460,.09,.05,320)
+ draw()
+ rect(180,0,640,800,'#05031bc9')
+ for(let s of [-1,1]){
+ let y=400+s*214
+ rect(217,y,566,3,pink)
+ for(let i=0;i<9;i++)rect(220+i*63,y-2,29,7,i%2?blue:pink)
+ }
+ label(pilots.length===1?'SHIP DESTROYED':'BOTH SHIPS DESTROYED',500,235,pink,24)
+ label('CONTINUE?',500,309,'#88135d',70);label('CONTINUE?',500,303,'white',70)
+ let col=remaining<3?pink:gold
+ disc(500,402,72,'#110c30');ring(500,402,69,'#45235d',6)
+ g.beginPath();g.arc(500,402,69,-PI/2,2*PI*remaining/10-PI/2);g.strokeStyle=col;g.lineWidth=6;g.stroke()
+ label(Math.ceil(remaining),500,428,col,77)
+ label('INSERT MORE COINS TO CONTINUE',500,514,gold,26)
+ label('S'+sector+'   /   WAVE '+wave+'   /   '+score+' PTS',500,554,blue,19)
+ label('FREE PLAY   •   '+credits+' CONTINUES USED',500,587,'#d2baff',15)
+}
+
+coin.onclick=()=>{insertCoin();coin.blur()}
 function start(n){
  if(!ac)ac=new AudioContext();ac.resume();keys={};drag=null
  if(mode!=='pause'){
- pilots=Array.from({length:n},(_,i)=>({x:n===1?320:215+i*210,y:684,hp:4,power:2,bombs:2,cd:0,inv:2,shield:0,rapid:0,seek:0,plasma:0,lock:0,i}))
+ credits=0;wrecks=[];pilots=Array.from({length:n},(_,i)=>({x:n===1?320:215+i*210,y:684,hp:4,power:2,bombs:2,cd:0,inv:2,shield:0,rapid:0,seek:0,plasma:0,lock:0,i}))
  foes=[];bolts=[];drops=[];fx=[];t=score=wave=blast=shake=streak=timer=0;sector=1;delay=.9;chief=null;song.currentTime=0
  }
  mode='play';menu.hidden=true;music();tone(300,.4,.06,1200)
@@ -43,6 +94,8 @@ function stop(state){mode=state;music();menu.hidden=false;drag=null
 solo.onclick=()=>start(1);duo.onclick=()=>start(2)
 onblur=()=>{if(mode==='play')stop('pause')}
 onkeydown=e=>{let k=e.code;if(e.repeat)return
+ if(k==='KeyC'||mode==='continue'&&k==='Enter'){e.preventDefault();insertCoin();return}
+ if(mode==='continue'||mode==='wreck'){if(k==='Escape')stop('dead');return}
  if(k==='Escape'){if(mode==='play')stop('pause');else if(mode==='pause')start(1);return}
  if(mode!=='play'){if(k==='Enter'||k==='Digit1'||k==='Digit2'){e.preventDefault();start(k==='Digit2'?2:1)}return}
  e.preventDefault();keys[k]=true;if(k==='Space'||k==='KeyM')bomb(pilots[k==='Space'?0:1])}
@@ -173,7 +226,7 @@ function update(dt){
  else if(f.kind===5){f.cd=2.8;for(let j=-2;j<=2;j++)shot(f,PI/2+j*.35,speed*.84,true,'#ff8439')}
  else{f.cd=f.kind===1?2.5:1.9;for(let j=1-f.kind;j<f.kind;j++)shot(f,a+j*.26,speed,true,gold)}
  }}
- function hurt(p){if(p.inv>0||!p.hp)return;if(p.shield){p.shield--;p.inv=1.3;explode(p,loot[3][1],22);tone(940,.22,.08,190);return}p.hp--;p.inv=2.6;p.power=Math.max(1,p.power-1);explode(p,blue,40);shake=9;tone(160,.4,.14,22)}
+ function hurt(p){if(p.inv>0||!p.hp)return;if(p.shield){p.shield--;p.inv=1.3;explode(p,loot[3][1],22);tone(940,.22,.08,190);return}p.hp--;if(!p.hp){wreck(p);return}p.inv=2.6;p.power=Math.max(1,p.power-1);explode(p,blue,40);shake=9;tone(160,.4,.14,22)}
  for(let p of pilots)for(let f of foes)if(f.hp>0&&hypot(p.x-f.x,p.y-f.y)<f.r+9)hurt(p)
  bolts=bolts.filter(b=>{
  if(b.type==='rocket'){
@@ -188,8 +241,8 @@ function update(dt){
  if(!chief&&wave===0)bolts=bolts.filter(b=>!b.bad)
  foes=foes.filter(f=>f.hp>0&&f.y<850)
  drops=drops.filter(o=>{o.y+=dt*127;for(let p of pilots)if(p.hp&&hypot(o.x-p.x,o.y-p.y)<44){collect(p,o.kind);return false}return o.y<830})
- fx=fx.filter(o=>{o.x+=dt*o.u;o.y+=dt*o.v;return(o.life-=dt)>0})
- if(pilots.every(p=>!p.hp))stop('dead')
+ debris(dt)
+ if(pilots.every(p=>!p.hp)){mode='wreck';drag=null;remaining=.85;music()}
 }
 function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
 function label(s,x,y,col='white',size=16,align='center'){g.fillStyle=col;g.textAlign=align;g.font='900 '+size+'px monospace';g.fillText(s,x,y)}
@@ -227,6 +280,16 @@ function draw(){
  }
  for(let b of bolts)projectile(b)
  for(let o of drops){token(o.kind,o.x,o.y);let x=cl(o.x,39,601);rect(x-38,o.y+24,76,17,'#10072cea');label(loot[o.kind][0],x,o.y+37,loot[o.kind][1],13)}
+ for(let w of wrecks){
+ let a=w.age/.87
+ g.save();g.globalAlpha=1-a
+ ring(w.x,w.y,15+a*108,gold,7*(1-a));ring(w.x,w.y,9+a*76,pink,4)
+ for(let i=0;i<12;i++){
+ let u=i*2.4,r=a*(55+i*8)
+ g.save();g.translate(w.x+cos(u)*r,w.y+sin(u)*r);g.rotate(i+a*8)
+ rect(-7,-3,14,6,i%2?blue:pink);rect(-7,-3,10,2,'white');g.restore()}
+ disc(w.x,w.y,42*(1-a),gold);disc(w.x,w.y,34*(1-a),'white');g.restore()
+ }
  for(let o of fx){g.globalAlpha=Math.min(1,o.life*4);rect(o.x,o.y,4,4,o.col)}g.globalAlpha=1
  if(blast>0){g.strokeStyle=blue;g.lineWidth=10;g.beginPath();g.arc(320,600,1100*(.65-blast),0,7);g.stroke();g.globalAlpha=blast*.4;rect(0,0,640,800,blue);g.globalAlpha=1}
  g.restore();rect(180,0,640,44,'#08031dea')
@@ -238,6 +301,18 @@ function draw(){
  if(chief&&chief.age<1.6)label('WARNING   //   DREADNOUGHT',500,330,pink,28)
 }
 let last=0
-function loop(ms){let d=Math.min(.08,(ms-last)/1000);last=ms;if(mode==='play'){while(d>0&&mode==='play'){let h=Math.min(d,.016);update(h);d-=h}draw()}requestAnimationFrame(loop)}
+function loop(ms){let d=Math.min(.08,(ms-last)/1000);last=ms;if(mode==='play'){while(d>0&&mode==='play'){let h=Math.min(d,.016);update(h);d-=h}draw()}
+ else if(mode==='wreck'){
+ debris(d);shake=Math.max(0,shake-d*30);draw()
+ if((remaining-=d)<=0){mode='continue';remaining=10;countdown(0)}
+ }else if(mode==='continue')countdown(d)
+ let down=mode==='play'&&pilots.find(p=>!p.hp)
+ coin.hidden=mode!=='continue'&&!down
+ if(!coin.hidden){
+ coin.className=down?'join':''
+ let prompt=down?'P'+(down.i+1)+' DESTROYED • INSERT COIN [C]':'INSERT COIN [C]'
+ if(coin.textContent!==prompt)coin.textContent=prompt
+ }
+ requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
 </script></html>
