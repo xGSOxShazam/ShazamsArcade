@@ -1,5 +1,5 @@
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),room=new Image
-room.src='room.webp'
+room.src='room.webp';const dragon=new Image();dragon.src='scales.jpg'
 let ac,enabled=true
 function tone(hz,delay=0){
  if(!enabled||!window.AudioContext)return
@@ -39,13 +39,13 @@ function avatar(x,y,walk,t){
  g.drawImage(img,l,b,w,h,-width/2,-height,width,height)
  g.restore()
 }
-const names=['','Galaxy','Midnight','Ballistics'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45'],centers=[547,686,819,956]
+const names=['Dragon','Galaxy','Midnight','Ballistics'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45'],centers=[547,686,819,956]
 let x=750,y=872,facing=0,back=true,target=null,keys={},near=-1,last=0
 function launch(){
- if(near<1||machine.open)return
+ if(near<0||machine.open)return
  keys={};target=null;[440,659,880].forEach((n,i)=>tone(n,i*.065))
- title.textContent=near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
- machine.showModal();screenGame.src=near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
+ title.textContent=near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
+ machine.showModal();screenGame.src=near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
  try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src')]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
 }
 screenGame.onload=()=>{if(machine.open)screenGame.focus()}
@@ -89,7 +89,7 @@ function draw(ms){
  if(i>=0){tone(523);play.textContent='[E] PLAY '+names[i].toUpperCase();play.style.left=centers[i]/15+'%';play.style.top='26%';play.style.setProperty('--h',colors[i])}}
  g.clearRect(0,0,1500,1000)
  for(let j=0;j<4;j++){
- let c=centers[j]
+ let c=centers[j];if(j===0&&dragon.naturalWidth){g.drawImage(dragon,c-42,305,85,78)}
  if(names[j]){g.fillStyle="#110924";g.fillRect(c-47,277,94,23);g.fillStyle=colors[j];g.font="bold 15px monospace";g.textAlign="center";g.fillText(names[j].toUpperCase(),c,294)}
  if(!names[j]){g.fillStyle='#0c062698';g.fillRect(c-56,270,110,222);continue}
  g.fillStyle=colors[j];g.globalAlpha=.2;g.fillRect(c-43,304+((t*48+j*28)%72),86,4);g.globalAlpha=1
@@ -102,5 +102,6 @@ function draw(ms){
  avatar(x,y,step>.1,t)
 }
 requestAnimationFrame(draw)
+
 
 
