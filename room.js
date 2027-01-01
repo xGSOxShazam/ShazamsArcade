@@ -17,8 +17,8 @@ hero.onload=()=>{
  let im=ctx.getImageData(0,0,w,h),d=im.data,cols=new Uint16Array(w),rows=new Uint16Array(h)
  for(let j=0;j<d.length;j+=4){
  let excess=d[j+1]-Math.max(d[j],d[j+2])
- if(excess>35){d[j+3]=0;continue}
- if(excess>0)d[j+1]-=excess
+ if(excess>35&&d[j+2]<d[j+1]*.69){d[j+3]=0;continue}
+ if(excess>0&&d[j+2]<d[j+1]*.69)d[j+1]-=excess
  cols[(j/4)%w]++;rows[Math.floor(j/4/w)]++
  }
  ctx.putImageData(im,0,0)
@@ -26,13 +26,13 @@ hero.onload=()=>{
  frames.push([c,left,top,right-left+1,bottom-top+1])
  }
 }
-hero.src='runner.webp'
+hero.src='runner.webp?v=2'
 let stride=0,pose=0,flip=1
 function avatar(x,y,walk,t){
  if(!frames.length)return
  const [img,l,b,w,h]=frames[pose+(walk?[0,1,0,2][Math.floor(stride/34)%4]:0)]
  let height=scale(y)*200+(walk?Math.sin(stride*Math.PI/34)*3:Math.sin(t*3)*1.6),width=height*w/h
- g.save();g.translate(Math.round(x),Math.round(y));g.scale(flip,1)
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(walk&&pose!==3&&Math.floor(stride/34)%4===3?-1:flip,1)
  g.fillStyle='#040014ad';g.beginPath();g.ellipse(0,-2,width*.51,10,0,0,Math.PI*2);g.fill()
  g.save();g.globalAlpha=.14;g.scale(1,-.49);g.drawImage(img,l,b,w,h,-width/2,-height,width,height);g.restore()
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
