@@ -79,14 +79,27 @@ function avatar(x,y,walk,t){
  g.drawImage(img,l,b,w,h,-width/2,-height,width,height)
  g.restore()
 }
-const names=['Dragonheart','Galaxy','Midnight','Ballistics','Kickshift'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45','#ff9350'],centers=[547,686,819,956,547]
+const originals=['Dragonheart','Galaxy','Midnight','Ballistics','Kickshift'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45','#ff9350'],centers=[547,686,819,956,547]
+const bonus=['Prism Break','Ice Riot','Hot Streak','Kingpin','Dust County','Beat Circuit','Abyss Run']
+const covers=bonus.map((_,i)=>{let a=new Image;a.src='cab'+i+'.jpg';return a})
+let names=originals,floorIndex=0
+const floors=document.createElement('button')
+floors.textContent='Floor 1/3 ›'
+document.querySelector('footer a').before(floors)
+floors.onclick=()=>{
+ floorIndex=(floorIndex+1)%3
+ floors.textContent='Floor '+(floorIndex+1)+'/3 ›'
+ names=floorIndex?['Dragonheart',...bonus.slice((floorIndex-1)*4,floorIndex*4)]:originals
+ if(floorIndex===2)names.push('Kickshift')
+ near=-2;target=null;floors.blur();tone(670)
+}
 let x=750,y=872,facing=0,back=true,target=null,keys={},near=-1,last=0
 function launch(){
  if(near<0||machine.open)return
  keys={};target=null;[440,659,880].forEach((n,i)=>tone(n,i*.065))
- title.textContent=near===4?'Kickshift':near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
- machine.showModal();mix();screenGame.src=near===4?'Kickshift.html':near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
- try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src').split('?')[0]]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
+ let extra=bonus.indexOf(names[near]);title.textContent=extra>=0?names[near]:near===4?'Kickshift':near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
+ machine.showModal();mix();screenGame.src=extra>=0?"Classics.html?"+extra:near===4?'Kickshift.html':near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
+ try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src')]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
 }
 screenGame.onload=()=>{if(machine.open)screenGame.focus()}
 exitGame.onclick=()=>machine.close()
@@ -139,8 +152,9 @@ function draw(ms){
  g.strokeStyle='#ffe074';g.lineWidth=4;g.beginPath();g.ellipse(1100,517,38+4*Math.sin(t*4),12,0,0,7);g.stroke()
  g.restore()
  for(let j=1;j<5;j++){
- let c=centers[j]
- if(names[j]){g.fillStyle="#110924";g.fillRect(c-47,277,94,23);g.fillStyle=colors[j];g.font="bold 15px monospace";g.textAlign="center";g.fillText(names[j].toUpperCase(),c,294)}
+ let c=centers[j],art=covers[bonus.indexOf(names[j])]
+ if(art?.naturalWidth)g.drawImage(art,c-42,307,84,63)
+ if(names[j]){g.fillStyle="#110924";g.fillRect(c-47,277,94,23);g.fillStyle=colors[j];g.font="bold 15px monospace";g.textAlign="center";g.fillText(names[j].toUpperCase(),c,294,91)}
  if(!names[j]){g.fillStyle='#0c062698';g.fillRect(c-56,270,110,222);continue}
  g.fillStyle=colors[j];g.globalAlpha=.2;g.fillRect(c-43,304+((t*48+j*28)%72),86,4);g.globalAlpha=1
  g.save();g.strokeStyle=colors[j];g.shadowColor=colors[j];g.shadowBlur=10;g.lineWidth=4
