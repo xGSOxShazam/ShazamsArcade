@@ -12,6 +12,7 @@
 <dialog id=player><div id=bar><button onclick="player.close()">← Library</button><b id=now></b><button class=right onclick="frame.requestFullscreen()">Full screen</button></div><iframe title="Game" id=frame allowfullscreen></iframe></dialog>
 <script>
 const games=['Ballistics'].map((name,i)=>({name:'Gate Zero: '+name,id:'GateZero'+(i===3?'':'_'+name)+'.html',i}))
+games.push({i:1,id:'Midnight.html',name:'Midnight Overdrive'})
 const favorites=new Set(JSON.parse(localStorage.arcStars||'[]')),recent=JSON.parse(localStorage.arcRecent||'{}')
 const db=indexedDB.open('arcVault',1)
 db.onupgradeneeded=()=>db.result.createObjectStore('games',{keyPath:'id'})
@@ -32,10 +33,11 @@ list.sort((a,b)=>tab=='recent'?recent[b.id]-recent[a.id]:sorter.selectedIndex==2
 grid.replaceChildren();count.textContent=list.length
 if(!list.length)grid.innerHTML='<p>'+(tab=='favorites'?'Select the star on a game to save it here.':'Games you launch will appear here.')+'</p>'
 for(let o of list){let el=document.createElement('article'),i=o.i
-el.innerHTML='<button><div class=cover><small>'+(i==4?'LOCAL':'V.0'+(4-i))+'</small></div><div class=info><svg width=20 height=20 viewBox="0 0 20 20"><path d="M5 3L16 10 5 17Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b></b><span>'+(i==4?'Imported game':'Tactical shooter')+'</span></div></button><button class=star></button>'
-let style=el.style;style.setProperty('--art','url('+(i%2?1:0)+'.jpg)');style.setProperty('--zoom',['133%','170%','215%','115%','110%'][i]);style.setProperty('--pos',['95% 36%','50% 50%','84% 67%','0% 0%','center'][i]);style.setProperty('--tone',['none','none','hue-rotate(178deg) saturate(.7)','sepia(.7)','grayscale(1)'][i])
+el.innerHTML='<button><div class=cover><small>'+(i==4?'LOCAL':i===1?'RACE':'V.0'+(4-i))+'</small></div><div class=info><svg width=20 height=20 viewBox="0 0 20 20"><path d="M5 3L16 10 5 17Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b></b><span>'+(i==4?'Imported game':i===1?'Arcade racing':'Tactical shooter')+'</span></div></button><button class=star></button>'
+let style=el.style;style.setProperty('--art','url('+(i===1?'midnight':0)+'.jpg)');style.setProperty('--zoom',['133%','cover','215%','115%','110%'][i]);style.setProperty('--pos',['95% 36%','50% 50%','84% 67%','0% 0%','center'][i]);style.setProperty('--tone',['none','none','hue-rotate(178deg) saturate(.7)','sepia(.7)','grayscale(1)'][i])
 el.querySelector('b').textContent=o.name;el.firstChild.onclick=()=>launch(o)
 let star=el.lastChild,yes=favorites.has(o.id);star.textContent=yes?'★':'☆';star.classList.toggle('saved',yes);star.ariaLabel=(yes?'Unfavorite ':'Favorite ')+o.name;star.onclick=()=>{yes?favorites.delete(o.id):favorites.add(o.id);localStorage.arcStars=JSON.stringify([...favorites]);render()};grid.append(el)}
 }
 onhashchange=render;render()
 </script></html>
+

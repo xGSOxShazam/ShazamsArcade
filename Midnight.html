@@ -1,0 +1,114 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>Midnight Overdrive</title><style>
+*{box-sizing:border-box}body{margin:0;background:#060415;color:white;font:bold 16px monospace;overflow:hidden}canvas{width:100%;height:100%;object-fit:contain;position:absolute}main{position:absolute;inset:0;background:linear-gradient(90deg,#070420eb,transparent 83%),url(midnight.jpg) center/cover;display:flex;flex-direction:column;justify-content:center;align-items:start;padding:6vw}body:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(#0001 0 1px,transparent 1px 4px);pointer-events:none}h1{font:italic 1000 min(8vw,15vh)/.86 Arial;letter-spacing:-.075em;text-shadow:0 5px #3c2490;margin:3vh 0}em{color:#ff489a;text-shadow:0 5px #8f125b}small{color:#64ffff;letter-spacing:3px}p{font-size:clamp(12px,1.2vw,20px);line-height:1.65;text-shadow:1px 2px #000}button{cursor:pointer;font:bold 15px monospace;padding:14px 22px;background:#3afffb;border:0;color:#100729;box-shadow:4px 4px #af209b;margin-right:12px}button:hover{background:white}button+button{background:#241540;color:#fff}main[hidden]{display:none}
+</style><canvas id=c width=1280 height=720></canvas><main id=ui><small>SHAZAM'S ARCADE &nbsp; // &nbsp; 02</small><h1>MIDNIGHT<br><em>OVERDRIVE</em></h1><p id=info></p><div><button id=go>START ENGINE</button><button id=audioBtn>SOUND ON</button></div></main>
+<script>
+const g=c.getContext('2d'),sky=new Image,atlas=new Image,music=new Audio('drive.mp3'),cars=[],cl=(v,l,h)=>Math.max(l,Math.min(h,v)),{sin,cos,abs}=Math,cyan='#4cffff',pink='#ff3286'
+sky.src='sky.jpg';music.loop=true;music.volume=.42
+atlas.onload=()=>{
+let w=atlas.width/2,h=atlas.height/2
+for(let i=0;i<4;i++){
+ let a=document.createElement('canvas');a.width=w;a.height=h;let b=a.getContext('2d');b.drawImage(atlas,-(i%2)*w,-(i>>1)*h)
+ let im=b.getImageData(0,0,w,h),d=im.data,x1=w,y1=h,x2=0,y2=0
+ for(let j=0;j<d.length;j+=4){let diff=d[j+1]-Math.max(d[j],d[j+2]);if(diff>42){d[j+3]=0;continue}
+ let x=j/4%w,y=Math.floor(j/4/w);x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y)}
+ b.putImageData(im,0,0);cars.push([a,x1,y1,x2-x1+1,y2-y1+1])
+}}
+atlas.src='rides.webp'
+let state='menu',keys={},time,meters,v,x,boost,traffic,hits,stage,notice,show,combo,flash,ready,clock,turn,charge,slide,ac,engine,volume,sound=true,personal=0
+try{personal=Number(localStorage.nightPB)||0}catch{}
+const help='Beat the clock across three sectors. Pass close to refill nitro.<br>W / ↑ Gas &nbsp; S / ↓ Brake &nbsp; A D / ← → Steer<br>SHIFT Drift &nbsp; SPACE Nitro &nbsp; ESC Pause'
+info.innerHTML=help+(personal?'<br>BEST &nbsp; '+personal.toFixed(2)+' s':'')
+function beep(f,d=.1){if(!ac||!sound)return;let o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;a.gain.value=.09;a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function start(){
+ if(!cars.length||!sky.naturalWidth){go.textContent='LOADING…';setTimeout(()=>{if(state==='menu')go.textContent='START ENGINE'},800);return}
+ if(!ac){ac=new AudioContext;engine=ac.createOscillator();engine.type='triangle';volume=ac.createGain();engine.connect(volume).connect(ac.destination);engine.start()}
+ ac.resume();if(sound)music.play().catch(()=>{})
+ if(state!='paused'){time=33;meters=v=x=clock=hits=stage=combo=flash=show=turn=slide=0;boost=65;ready=3;traffic=Array.from({length:54},(_,i)=>({d:205+i*78,lane:((i*7+Math.floor(i/5))%4-1.5)*.47,s:19+(i*13%17),car:1+i%3}));beep(480)}
+ state='race';ui.hidden=true;go.blur()
+}
+function stop(m){
+ state=m;keys={};music.pause();volume.gain.value=0;ui.hidden=false
+ if(m==='paused'){go.textContent='RESUME';info.innerHTML=help;return}
+ if(m==='finish'&&(!personal||clock<personal)){personal=clock;try{localStorage.nightPB=clock}catch{}}
+ go.textContent='RACE AGAIN';info.innerHTML=(m==='finish'?'FINISH &nbsp; '+clock.toFixed(2)+' s &nbsp; / &nbsp; BEST '+personal.toFixed(2)+' s':'TIME UP &nbsp; / &nbsp; '+Math.floor(meters)+' M OF 4800 M')+'<br>'+combo+' close passes &nbsp; / &nbsp; '+hits+' impacts &nbsp; / &nbsp; ENTER to retry'
+}
+go.onclick=start;audioBtn.onclick=()=>{sound=!sound;audioBtn.textContent=sound?'SOUND ON':'MUTED';audioBtn.blur()}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='Escape'){if(state==='race')stop('paused');else if(state==='paused')start();return}
+ if(state!=='race'&&e.code==='Enter'){e.preventDefault();start();return}keys[e.code]=1}
+onkeyup=e=>delete keys[e.code];onblur=()=>{if(state==='race')stop('paused')}
+function message(s){notice=s;show=1.35}
+function update(dt){
+ if(ready>0){let n=Math.ceil(ready);ready-=dt;if(n!==Math.ceil(ready))beep(ready>0?480:950,.22);return}
+ clock+=dt;time-=dt;flash-=dt;show-=dt
+ let steer=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ turn=sin(meters/153)*.68+sin(meters/317)*.42
+ charge=keys.Space&&boost>0&&v>12
+ slide=(keys.ShiftLeft||keys.ShiftRight)&&steer&&v>25
+ v=cl(v+dt*((keys.KeyS||keys.ArrowDown)?-49:charge?36:(keys.KeyW||keys.ArrowUp)?18:-10),0,charge?98:Math.max(75,v-22*dt))
+ if(charge)boost=Math.max(0,boost-26*dt);else if(slide)boost=Math.min(100,boost+10*dt)
+ x+=dt*(steer*(slide?2.35:1.58)*Math.min(1,v/15)-turn*v*v/9800)
+ if(abs(x)>.91){v=Math.max(Math.min(v,28),v-dt*34);x=cl(x,-1,1)}
+ meters+=v*dt
+ engine.frequency.value=52+v*1.55+v%24*3;volume.gain.value=sound?.044:0
+ for(let o of traffic){o.d+=o.s*dt;if(o.done)continue;let z=o.d-meters,d=abs(x-o.lane)
+ if(z<4&&z>-3&&d<.21){o.done=true;v*=.48;hits++;flash=.28;message('IMPACT');beep(72,.33)}
+ else if(z<0){o.done=true;if(d<.36){combo++;boost=Math.min(100,boost+20);message('CLOSE PASS  +20');beep(1090)}}}
+ if(meters>=(stage+1)*1600){if(++stage==3){stop('finish');return}time+=25;boost=Math.min(100,boost+30);message('CHECKPOINT  +25 SEC');beep(780,.3)}
+ if(time<=0)stop('lost')
+}
+function bar(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+function text(s,x,y,size,color='white',align='center'){g.textAlign=align;g.fillStyle=color;g.font='italic 900 '+size+'px monospace';g.fillText(s,x,y)}
+function center(q){return 640-x*770*q+turn*400*(1-q)**2}
+function car(i,u,y,w){
+ let [a,l,b,r,h]=cars[i],height=w*h/r*.76
+ g.save();g.translate(u,y);g.fillStyle='#080217de';g.beginPath();g.ellipse(0,0,w*.58,w*.09,0,0,7);g.fill()
+ g.globalAlpha=.21;g.scale(1,-.52);g.drawImage(a,l,b,r,h,-w/2,-height,w,height);g.restore()
+ g.drawImage(a,l,b,r,h,u-w/2,y-height,w,height)
+}
+function draw(){
+ g.save();if(flash>0)g.translate(sin(clock*105)*flash*26,0)
+ g.drawImage(sky,-150+turn*115,0,1580,313)
+ bar(0,270,1280,450,'#110c26')
+ for(let y=271;y<721;y+=2){
+ let q=(y-270)/360,d=meters+14/q-14,u=center(q),w=770*q
+ bar(u-w,y,2*w,2,d%12<6?'#28213f':'#26203d')
+ for(let j of [-1,1]){
+ bar(u+j*w-w*.025,y,w*.05,2,d%9<4.5?pink:'#ffe4ff')
+ bar(u+j*w*.95,y,6*q,2,cyan)
+ bar(u+j*w*.71,y,w*.11,2,'#9652ce12')
+ bar(u+j*w*.87,y,w*.04,2,'#ee3bd724')
+ }
+ if(d%10<5)for(let j=-1;j<=1;j++)bar(u+w*j*.47,y,9*q,2,'#cdd3f9')
+ if(d%1600<4&&d>100)for(let j=-10;j<10;j++)bar(u+j*w/10,y,w/10+1,2,(j+Math.floor(d))%2?'white':'black')
+ }
+ for(let n=20;n>=0;n--){
+ let d=n*19+19-meters%19,q=14/(d+14),y=270+360*q,u=center(q)
+ for(let j of [-1,1]){
+ let X=u+j*835*q,Y=y-440*q
+ bar(X-12*q,Y,24*q,440*q,'#130d28');bar(X,Y,4*q,440*q,cyan)
+ g.shadowBlur=14*q;g.shadowColor=j>0?pink:cyan;bar(X-(j>0?132*q:0),Y,132*q,14*q,g.shadowColor)
+ bar(X-35*q,y-110*q,70*q,62*q,g.shadowColor);g.shadowBlur=0
+ if(q>.1)text(turn<0?'❮':'❯',X,y-60*q,49*q,'#120a26')
+ }}
+ for(let o of traffic.filter(o=>o.d>meters-2&&o.d<310+meters).sort((a,b)=>b.d-a.d)){
+ let q=14/(o.d-meters+14);car(o.car,center(q)+o.lane*770*q,270+360*q,186*q)}
+ if(charge)for(let i=0;i<30;i++){let u=(i*321.3+clock*890)%1280;bar(u,300+i*13,65,2,'#4dffff88')}
+ g.save();g.translate(640,630);g.rotate(slide?.06*Number(slide):turn*.014)
+ if(charge)for(let j of [-1,1]){g.shadowColor=cyan;g.shadowBlur=25;bar(j*72-9,0,18,55+sin(clock*91)*23,cyan);g.shadowBlur=0}
+ car(0,0,0,220);g.restore()
+ g.restore()
+ if(flash>0)bar(0,0,1280,720,'#ff225533')
+ bar(0,0,1280,93,'#090522bf');bar(0,91,1280*meters/4800,4,cyan)
+ text(['01  /  HARBOR','02  /  SKYWAY','03  /  EAST LOOP'][stage]||'FINISH',32,42,24,cyan,'left')
+ text(Math.max(0,Math.ceil((stage+1)*1600-meters))+' M TO GATE',32,70,17,'white','left')
+ text(Math.max(0,time).toFixed(1),640,65,57,time<7?pink:'#ffee63')
+ text(combo+' CLOSE PASSES',1244,40,22,pink,'right');text(hits+' IMPACTS',1244,69,17,'white','right')
+ text(Math.round(v*3.6)+' KM/H',1248,683,45,'white','right')
+ text('NITRO',34,654,20,cyan,'left');bar(34,669,245,16,'#3d2152');bar(34,669,boost*2.45,16,cyan)
+ if(ready>0||clock<.65)text(ready>0?Math.ceil(ready):'GO!',640,350,120,'#fff871')
+ else if(show>0)text(notice,640,182,33,cyan)
+}
+let last=0
+function frame(ms){let dt=Math.min(.1,(ms-last)/1000);last=ms;if(state==='race'){while(dt>0&&state==='race'){let d=Math.min(.016,dt);update(d);dt-=d}draw()}requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></html>

@@ -39,13 +39,13 @@ function avatar(x,y,walk,t){
  g.drawImage(img,l,b,w,h,-width/2,-height,width,height)
  g.restore()
 }
-const names=['','','','Ballistics'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45'],centers=[547,686,819,956]
+const names=['','','Midnight','Ballistics'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45'],centers=[547,686,819,956]
 let x=750,y=872,facing=0,back=true,target=null,keys={},near=-1,last=0
 function launch(){
- if(near!==3||machine.open)return
+ if(near<2||machine.open)return
  keys={};target=null;[440,659,880].forEach((n,i)=>tone(n,i*.065))
- title.textContent='Gate Zero: '+names[near]
- machine.showModal();screenGame.src='GateZero_Ballistics.html'
+ title.textContent=near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
+ machine.showModal();screenGame.src=near===2?'Midnight.html':'GateZero_Ballistics.html'
  try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src')]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
 }
 screenGame.onload=()=>{if(machine.open)screenGame.focus()}
@@ -102,3 +102,4 @@ function draw(ms){
  avatar(x,y,step>.1,t)
 }
 requestAnimationFrame(draw)
+
