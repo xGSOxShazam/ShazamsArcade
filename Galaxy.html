@@ -105,8 +105,10 @@ c.onpointerdown=e=>{if(mode!=='play')return;if(!e.isPrimary)return bomb(pilots[0
 c.onpointermove=e=>{if(drag&&e.isPrimary)touch(e)}
 c.onpointerup=c.onpointercancel=e=>{if(e.isPrimary)drag=null}
 function explode(o,col,n){for(let i=0;i<n;i++){let a=R()*7,s=R()*260;fx.push({x:o.x,y:o.y,u:s*cos(a),v:s*sin(a),life:.14+R()*.44,col})}}
-function bomb(p){if(!p||!p.bombs||!p.hp||blast>0)return;p.bombs--;blast=.65;shake=9;p.inv=Math.max(p.inv,1.4);bolts=bolts.filter(b=>!b.bad);for(let f of foes)if(f.y>0)damage(f,22);tone(330,.65,.16,26)}
-function damage(f,h){if(f.hp<=0)return;f.hp-=h;f.hit=.07
+function bomb(p){if(!p||!p.bombs||!p.hp||blast>0)return;p.bombs--;if(chief)chief.beam=0;blast=.65;shake=9;p.inv=Math.max(p.inv,1.4);bolts=bolts.filter(b=>!b.bad);for(let f of foes)if(f.y>0)damage(f,22);tone(330,.65,.16,26)}
+// The fleet phases in below the HUD. Entry shields block all damage sources.
+function ready(f){return f.y>=(f.kind===3?158:90)&&t>=f.arm}
+function damage(f,h){if(f.hp<=0||!ready(f))return;f.hp-=h;f.hit=.07
  if(f.hp>0)return
  streak=timer>0?Math.min(8,streak+1):1;timer=2.5;score+=[0,100,240,2500,180,360][f.kind]*streak
  explode(f,f.kind===2?pink:gold,f.kind===3?140:23);tone(f.kind===3?180:280,f.kind===3?.85:.24,.07,28);shake=f.kind===3?13:3
@@ -135,7 +137,10 @@ function collect(p,k){
  if(k===4)p.rapid=9
  if(k===5)p.seek=12
  if(k===6)p.plasma=8
- p.notice=name;p.until=t+1.15;p.tint=col;score+=150;explode(p,col,13);tone(480+k*50,.23,.065,1650)
+ p.notice=name;p.until=t+1.15;p.tint=col;score+=150;explode(p,col,29);p.pulse=t;shake=Math.max(shake,6)
+ tone(155,.22,.17,42)
+ tone(540+k*60,.16,.105,1320+k*65)
+ tone(1450+k*90,.38,.065,2300+k*90)
 }
 function ring(x,y,r,col,w=2){g.beginPath();g.arc(x,y,r,0,PI*2);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
 function token(k,x,y,scale=1){
@@ -183,9 +188,11 @@ function spawn(){
  wave++;let boss=wave===5,count=boss?1:8+wave+Math.min(3,sector-1)
  for(let i=0;i<count;i++){
  let row=i>=7,j=i%7,kind=boss?3:row?(wave>=2&&i%2===0?5:4):(i+wave)%4===0?2:1
- let hp=[0,3,6,165,2,5][kind]*(1+(sector-1)*.18)*(pilots.length===2?1.55:1)
+ let depth=sector-1
+ let scale=boss?1+.32*depth:1+.42*depth+.19*(wave-1)
+ let hp=Math.ceil([0,4,8,390,3,7][kind]*scale*(pilots.length===2?1.65:1))
  let x=boss?320:row?80+480*(j+.5)/(count-7):68+84*i
- let f={x,home:x,y:boss?-100:row?-320-40*(j%2):-40-45*Math.abs(3-i),kind,hp,max:hp,hit:0,age:0,cd:row?2.7+j*.24:1.4+i*.18,phase:i+wave,r:[0,21,29,82,19,26][kind]}
+ let f={arm:Infinity,salvo:0,lock:1.3,lanes:[],beam:0,x,home:x,y:boss?-100:row?-320-40*(j%2):-40-45*Math.abs(3-i),kind,hp,max:hp,hit:0,age:0,cd:row?2.7+j*.24:1.4+i*.18,phase:i+wave,r:[0,21,29,82,19,26][kind]}
  foes.push(f);if(boss)chief=f}
  delay=boss?999:5.4
 }
@@ -213,15 +220,43 @@ function update(dt){
  }
  for(let f of foes){
  if(f.hp<=0)continue;f.age+=dt;f.hit-=dt;let boss=f===chief
- if(boss){f.y=Math.min(132,f.y+dt*105);f.x=320+195*sin(f.age*1.13)}
+ if(boss){f.y=Math.min(164,f.y+dt*105);f.swing=(f.swing||0)+dt*(f.hp<f.max*.35?1.31:1.13);f.x=320+195*sin(f.swing)}
  else if(f.kind>=4){
  let fast=f.kind===4
  f.x=f.home+(fast?95:55)*sin(f.age*(fast?3:1.65)+f.phase)
  f.y+=dt*(fast?190:f.y<155?158:f.age<5?18:135)
  }else{f.x+=dt*68*sin(f.age*2.4+f.phase);f.y+=dt*(f.kind===1?119:83)*Math.min(1.6,1+.08*(sector-1))}
- if((f.cd-=dt)<=0&&f.y>32&&f.y<670){
- let living=pilots.filter(p=>p.hp),target=living[Math.floor(R()*living.length)],a=atan2(target.y-f.y,target.x-f.x),speed=Math.min(340,151+sector*15)
- if(boss){let rage=f.hp<f.max*.45;f.cd=rage?.59:.86;for(let j=0;j<14;j++)shot(f,f.age*.9+j*PI/7,speed*.84,true,pink);if(rage)shot(f,a,speed*1.3,true,gold)}
+ f.x=cl(f.x,f.r+4,636-f.r)
+ if(f.arm===Infinity&&f.y>=(boss?158:90))f.arm=t+(boss?.38:.24)
+ f.cd-=dt
+ if(!ready(f))continue
+ if(boss){
+  const phase=f.hp>f.max*.67?1:f.hp>f.max*.34?2:3
+  f.beam-=dt
+  if((f.lock-=dt)<=0){
+   // Lock once so moving after the warning always evades the strike.
+   f.lanes=pilots.filter(p=>p.hp).map(p=>p.x)
+   f.beam=1.36;f.lock=4.6-phase*.55
+   tone(420,.6,.055,1080)
+  }
+  if(f.beam>0&&f.beam<=.32){
+   if(f.beam+dt>.32){tone(760,.32,.09,47);shake=Math.max(shake,4)}
+   for(let p of pilots)if(f.lanes.some(x=>Math.abs(p.x-x)<36))hurt(p)
+  }
+ }
+ if(f.cd<=0&&f.y<670){
+ let living=pilots.filter(p=>p.hp);if(!living.length)break;let target=living[Math.floor(R()*living.length)],a=atan2(target.y-f.y,target.x-f.x),speed=Math.min(340,151+sector*15)
+ if(boss){
+  let phase=f.hp>f.max*.67?1:f.hp>f.max*.34?2:3
+  f.cd=[0,.94,.79,.64][phase]
+  let v=Math.min(295,speed+28+phase*9)
+  if(f.salvo++%2===0){
+   for(let j=-phase;j<=phase;j++)shot(f,a+j*.21,v*1.23,true,gold)
+  }else{
+   for(let j=0;j<10+phase;j++)shot(f,.1+j*2.94/(9+phase)+.13*sin(f.age*3),v*.83,true,pink)
+   if(phase===3)shot(f,a,v*1.35,true,gold)
+  }
+ }
  else if(f.kind===4){f.cd=2;shot(f,a,speed*1.45,true,'#ff6147')}
  else if(f.kind===5){f.cd=2.8;for(let j=-2;j<=2;j++)shot(f,PI/2+j*.35,speed*.84,true,'#ff8439')}
  else{f.cd=f.kind===1?2.5:1.9;for(let j=1-f.kind;j<f.kind;j++)shot(f,a+j*.26,speed,true,gold)}
@@ -231,12 +266,12 @@ function update(dt){
  bolts=bolts.filter(b=>{
  if(b.type==='rocket'){
  let near=520,target
- for(let f of foes)if(f.hp>0&&f.y>0&&f.y<b.y){let d=hypot(f.x-b.x,f.y-b.y);if(d<near){near=d;target=f}}
+ for(let f of foes)if(f.hp>0&&ready(f)&&f.y<b.y){let d=hypot(f.x-b.x,f.y-b.y);if(d<near){near=d;target=f}}
  if(target){let a=atan2(target.y-b.y,target.x-b.x),now=atan2(b.v,b.u);a=now+cl(a-now,-dt*6,dt*6);b.u=470*cos(a);b.v=470*sin(a)}
  }
  b.x+=b.u*dt;b.y+=b.v*dt;if(b.y< -15||b.y>810||b.x<0||b.x>640)return false
  if(b.bad){for(let p of pilots)if(p.hp&&hypot(p.x-b.x,p.y-b.y)<14){hurt(p);return false}}
- else for(let f of foes)if(f.hp>0&&hypot(f.x-b.x,f.y-b.y)<f.r+3){damage(f,b.d);explode(b,b.col,3);return false}
+ else for(let f of foes)if(f.hp>0&&ready(f)&&hypot(f.x-b.x,f.y-b.y)<f.r+3){damage(f,b.d);explode(b,b.col,3);return false}
  return true})
  if(!chief&&wave===0)bolts=bolts.filter(b=>!b.bad)
  foes=foes.filter(f=>f.hp>0&&f.y<850)
@@ -267,7 +302,19 @@ function draw(){
  if(sky.naturalWidth)g.drawImage(sky,0,-80+70*sin(t*.08),640,960)
  for(let i=1;i<120;i++)rect(i*373%640,(i*157+t*(22+i%5*30))%800,1+i%2,1+i%4,i%2?'#ffffffaa':'#74bcff96')
  g.translate((R()-.5)*shake,(R()-.5)*shake)
- for(let f of foes){g.save();if(f.hit>0)g.filter='brightness(2.1)';if(f.kind>=4)raider(f);else sprite(f.kind,f.x,f.y,[0,83,85,218][f.kind]);g.restore()}
+ if(chief&&chief.beam>0)for(let x of chief.lanes){
+  let live=chief.beam<=.32
+  rect(x-36,44,72,756,live?'#ff3046bd':'#ff204431')
+  for(let dx of [-36,34])rect(x+dx,44,2,756,live?'white':pink)
+  if(live){rect(x-19,44,38,756,'#ffbd64');rect(x-9,44,18,756,'white')}
+  else{
+   for(let y=50+t*180%38;y<800;y+=38)rect(x-2,y,4,15,gold)
+   label('MOVE!',cl(x,34,606),355,gold,18)
+  }
+ }
+ for(let f of foes){g.save()
+ if(!ready(f)){g.globalAlpha=.68;ring(f.x,f.y,f.r+7,blue,2)}
+ if(f.hit>0)g.filter='brightness(2.1)';if(f.kind>=4)raider(f);else sprite(f.kind,f.x,f.y,[0,83,85,218][f.kind]);g.restore()}
  for(let p of pilots)if(p.hp){
  let col=p.i?pink:blue
  g.save();if(p.inv>0)g.globalAlpha=.72+.27*sin(t*30)
@@ -275,7 +322,12 @@ function draw(){
  if(p.i)g.filter='hue-rotate(120deg)';sprite(0,p.x,p.y,92);g.restore()
  disc(p.x,p.y,4,col);if(p.inv>0){g.strokeStyle=col;g.beginPath();g.arc(p.x,p.y,36,0,7);g.stroke()}
  if(p.shield)ring(p.x,p.y,39+sin(t*7)*2,loot[3][1],3)
- if(p.until>t)label(p.notice,cl(p.x,45,595),p.y+48,p.tint,16)
+ if(t-p.pulse<.38){
+  let q=(t-p.pulse)/.38;g.save();g.globalAlpha=1-q
+  ring(p.x,p.y,24+85*q,p.tint,5);ring(p.x,p.y,20+55*q,'white',2)
+  for(let j=0;j<12;j++){let a=j*PI/6;disc(p.x+cos(a)*90*q,p.y+sin(a)*90*q,3,p.tint)}
+  g.restore()
+ }
  if(pilots.length===2)label('P'+(p.i+1),p.x,p.y+38,col,12)
  }
  for(let b of bolts)projectile(b)
@@ -293,10 +345,18 @@ function draw(){
  for(let o of fx){g.globalAlpha=Math.min(1,o.life*4);rect(o.x,o.y,4,4,o.col)}g.globalAlpha=1
  if(blast>0){g.strokeStyle=blue;g.lineWidth=10;g.beginPath();g.arc(320,600,1100*(.65-blast),0,7);g.stroke();g.globalAlpha=blast*.4;rect(0,0,640,800,blue);g.globalAlpha=1}
  g.restore();rect(180,0,640,44,'#08031dea')
- label('S'+sector+' / '+(chief?'DREADNOUGHT':'WAVE '+Math.max(1,wave)),197,27,blue,16,'left')
+ label('S'+sector+' / '+(chief?'DREAD • P'+(chief.hp>chief.max*.67?1:chief.hp>chief.max*.34?2:3):'WAVE '+Math.max(1,wave)),197,27,blue,16,'left')
  label(score,500,28,gold,20)
  label(timer>0&&streak>1?'CHAIN ×'+streak:'HP '+pilots[0].hp+'  B '+pilots[0].bombs,800,27,pink,16,'right')
- if(chief)rect(180,44,640*chief.hp/chief.max,6,pink)
+ if(chief){
+ rect(180,44,640*chief.hp/chief.max,6,pink)
+ for(let x of [398,609])rect(x,44,3,6,'white')
+ }
+ for(let p of pilots)if(p.hp&&p.until>t){
+  let x=180+cl(p.x,88,552),y=p.y-62-12*(1-Math.min(1,p.until-t))
+  rect(x-84,y-18,168,26,'#100428ea');rect(x-84,y+8,168*Math.min(1,p.until-t),2,p.tint)
+  label((pilots.length>1?'P'+(p.i+1)+' ':'')+p.notice,x,y,p.tint,17)
+ }
  if(!wave||delay>4.4&&wave<5)label(!wave&&sector>1?'SECTOR CLEAR  +1 HULL':'SECTOR 0'+sector+'  /  WAVE '+Math.max(1,wave),500,270,blue,26)
  if(chief&&chief.age<1.6)label('WARNING   //   DREADNOUGHT',500,330,pink,28)
 }
