@@ -1,0 +1,219 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Emberfall • Shazam's Arcade</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#090514;color:#fff3ce;font:bold 15px monospace;display:grid;place-items:center;height:100dvh;overflow:hidden}
+main{position:relative;width:min(100vw,177.77dvh);aspect-ratio:16/9;container-type:inline-size}
+canvas{width:100%;height:100%;display:block}main:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,#18041622 2px 3px);pointer-events:none}
+section{position:absolute;inset:0;background:linear-gradient(#15062066,#0d062699 45%,#10071aff);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:1.65cqw;gap:1.6cqw}
+[hidden]{display:none}h1{margin:0;font:900 10.4cqw/.98 Georgia;letter-spacing:-.06em;color:#fff0b3;text-shadow:0 .35cqw #ff9031,0 .85cqw #ac2826,0 1.25cqw #2b051c,0 0 4cqw #ff682b}
+small{letter-spacing:.4em;color:#ffcd69;text-shadow:0 2px black}
+button{cursor:pointer;background:#1e1234ed;color:#ffdf88;font:inherit;border:.23cqw solid currentColor;padding:1.1cqw 2cqw;box-shadow:0 .5cqw #0a0617;margin:.5cqw}
+button:hover,button:active{background:#61273a;color:white}button:nth-child(2){color:#7ffcff}
+button img{height:13cqw;width:16cqw;object-fit:contain;display:block;margin:auto auto .8cqw}sub{display:block;font-size:1.35cqw;color:white;margin-top:.4cqw}
+#tips{font-size:1.45cqw;color:#ffd495}#pad{display:none}#pause{position:absolute;right:1%;top:1%;font-size:1.4cqw;padding:.6cqw}
+@media(pointer:coarse){#pad{display:flex;position:fixed;bottom:1%;right:1%;font-size:14px}#pad button{padding:13px}}
+</style>
+<main><canvas width=960 height=540></canvas><div id=pad hidden><button id=spell>CAST</button><button id=dash>DASH</button></div><button id=pause hidden>II</button>
+<section id=menu><small>SHAZAM'S ARCADE • 1996</small><h1>EMBERFALL</h1><div id=story>Break the dragon's curse. Choose your champion.</div><div id=choices></div><div id=tips>WASD / Arrows move　 Hold J to attack　 K cast　 Space dash　 Esc pause</div></section></main>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),bg=new Image,atlas=new Image
+bg.src='keep.jpg';atlas.src='heroes.webp'
+const {sin,cos,atan2,hypot,PI,random:R}=Math,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>hypot(a.x-b.x,a.y-b.y),gold='#ffce64',ice='#65faff',red='#ff6943'
+let hazards=[],ac,state='title',p,enemies=[],shots=[],bursts=[],keys={},target,time=0,stage,score,shake=0,delay=0,coins=0,high=0
+try{high=+localStorage.emberRecord||0}catch{}
+function sound(f,end,d,vol=.05,type='triangle'){
+ if(!ac)return
+ let a=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;a.type=type;a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(end,t+d);v.gain.value=vol;v.gain.exponentialRampToValueAtTime(.0001,t+d);a.connect(v).connect(ac.destination);a.start();a.stop(t+d)
+}
+const titles=['Bone Guard','Night Swarm','Blood Rite','The Last Watch','VORR • THE ASH KING']
+function panel(mode,title,line,buttons){
+ state=mode;keys={};target=null;pad.hidden=pause.hidden=true;menu.hidden=false
+ document.querySelector('h1').textContent=title;story.textContent=line;choices.replaceChildren()
+ for(let [label,fn] of buttons){let b=document.createElement('button');b.innerHTML=label;b.onclick=()=>{if(!ac)ac=new AudioContext();ac.resume();sound(320,950,.23);fn()};choices.append(b)}
+}
+function select(){
+ panel('title','EMBERFALL','Break the dragon’s curse. Choose your champion.',[['<img src=knight.webp>1 • KNIGHT<sub>Blade + Sunburst</sub>',()=>start(0)],['<img src=wizard.webp>2 • WIZARD<sub>Bolts + Frost Nova</sub>',()=>start(1)]])
+}
+select()
+if(matchMedia('(pointer:coarse)').matches)tips.textContent='Drag to move and attack • Tap CAST or DASH'
+function resume(){state='fight';menu.hidden=true;pad.hidden=pause.hidden=false;keys={};target=null}
+function start(k){
+ stage=score=coins=0;bursts=[];let max=k?6:9
+ p={k,x:480,y:374,hp:max,max,cd:0,cast:0,dash:0,inv:1,face:1,power:1,rate:1,reach:1,roll:0,atk:0}
+ next()
+}
+function next(){
+ enemies=[];shots=[];hazards=[];delay=0;p.x=480;p.y=380;p.inv=1.5;p.cast=p.roll=p.dash=0
+ let pack=[[2,2,2,2],[2,3,3,2,3,3],[4,2,2,4,3,3],[2,4,2,3,4,3,2,2],[5,3,3]][stage]
+ pack.forEach((k,i)=>{
+ let hp=[0,0,4,2,5,88][k],x=k===5?480:i%2?873-i*17:80+i*17
+ enemies.push({x,y:k===5?214:210+i*97%260,k,hp,max:hp,cd:1+i*.22,hit:0,face:x<480?1:-1,phase:i,wind:0,slow:0})})
+ stage++;resume()
+}
+function hold(){if(state==='fight')panel('pause','PAUSED',titles[stage-1],[['Resume',resume],['Choose hero',select]])}
+pause.onclick=hold;onblur=hold
+onkeydown=e=>{
+ if(e.repeat)return
+ let k=e.code
+ if(k==='Escape'){if(state==='pause')resume();else hold();return}
+ if(state!=='fight'){let n=['Digit1','Digit2','Digit3'].indexOf(k);if(k==='Enter'||k==='KeyC')n=0;if(n>=0)choices.children[n]?.click();return}
+ e.preventDefault();keys[k]=true
+}
+onkeyup=e=>delete keys[e.code]
+function aim(e){let b=c.getBoundingClientRect();target={x:(e.clientX-b.left)*960/b.width,y:(e.clientY-b.top)*540/b.height}}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);aim(e)}
+c.onpointermove=e=>{if(target)aim(e)}
+c.onlostpointercapture=()=>target=null
+spell.onpointerdown=()=>keys.KeyK=true;dash.onpointerdown=()=>keys.Space=true
+function flash(o,col,r){bursts.push({x:o.x,y:o.y-30,col,r,life:.4})}
+function hit(e,n){
+ if(e.hp<=0)return
+ e.hp-=n;e.hit=.11;flash(e,gold,24);sound(160,43,.12,.06,'sawtooth')
+ if(e.hp<=0){score+=e.k===5?5000:e.k*100;flash(e,red,e.k===5?210:65);shake=5;sound(100,23,.45,.12)}
+}
+function hurt(){
+ if(p.inv>0)return
+ p.inv=1.25;p.hp--;flash(p,red,68);shake=9;sound(195,30,.32,.1,'square')
+}
+function fire(o,a,v,col,bad){shots.push({x:o.x,y:o.y,u:cos(a)*v,v:sin(a)*v,col,bad})}
+function move(o,x,y){o.x=cl(o.x+x,39,921);o.y=cl(o.y+y,205,507)}
+function finish(){
+ high=Math.max(score,high);try{localStorage.emberRecord=high}catch{}
+ let stats=score+' PTS　 •　 BEST '+high
+ if(!p.hp)return panel('dead','YOU FELL',stats+'　 •　 Insert coin to continue',[['C • FREE COIN',()=>{p.hp=p.max;p.inv=3;shots=[];hazards=[];coins++;resume();if(!enemies.length)finish()}],['New run',select]])
+ if(stage===5)return panel('win','VICTORY',stats+'　 •　 '+coins+' continues　 •　 The curse is broken!',[['Play again',select]])
+ const reward=fn=>()=>{fn();p.hp=Math.min(p.max,p.hp+2);next()}
+ panel('loot','RELICS','Floor '+stage+' cleared. Choose a relic and recover 2 health.',[['1 • Fury<sub>+50% damage</sub>',reward(()=>p.power+=.5)],['2 • Hourglass<sub>Faster attacks and spells</sub>',reward(()=>p.rate+=.32)],['3 • Heartstone<sub>+2 max health and full heal</sub>',reward(()=>{p.max+=2;p.hp=p.max})]])
+}
+function update(dt){
+ time+=dt;shake=Math.max(0,shake-38*dt)
+ bursts=bursts.filter(b=>(b.life-=dt)>0)
+ if(delay){delay-=dt;if(delay<=0)finish();return}
+ for(let k of ['inv','cd','cast','roll','dash','atk'])p[k]-=dt
+ let x=!!(keys.ArrowRight||keys.KeyD)-!!(keys.ArrowLeft||keys.KeyA),y=!!(keys.ArrowDown||keys.KeyS)-!!(keys.ArrowUp||keys.KeyW)
+ if(target){x=target.x-p.x;y=target.y-p.y;if(hypot(x,y)<6)x=y=0}
+ let m=hypot(x,y)||1
+ if(keys.Space&&p.dash<=0){p.dx=x/m||(!y?p.face:0);p.dy=y/m;p.roll=.18;p.dash=1.15;p.inv=Math.max(.32,p.inv);sound(550,65,.23)}
+ keys.Space=false
+ if(p.roll>0){move(p,p.dx*dt*780,p.dy*dt*780);if(R()<.38)flash(p,ice,19)}
+ else move(p,x/m*dt*240,y/m*dt*240)
+ p.moving=!!(x||y)
+ let foe=enemies.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null)
+ if(foe)p.face=foe.x<p.x?-1:1
+ if(foe&&p.cd<=0&&(keys.KeyJ||target||dist(p,foe)<(p.k?475:111))){
+ p.cd=(p.k?.34:.39)/p.rate;p.atk=.18
+ let a=p.angle=atan2(foe.y-p.y,foe.x-p.x)
+ if(p.k){fire(p,a,540,ice,false);sound(920,280,.19)}
+ else{sound(480,40,.15,.04,'sawtooth');for(let e of enemies)if(dist(p,e)<125&&cos(a-atan2(e.y-p.y,e.x-p.x))>-.36)hit(e,2.4*p.power)}
+ }
+ if(keys.KeyK&&p.cast<=0){
+ p.cast=5/p.rate;flash(p,p.k?ice:gold,240);sound(p.k?370:180,1170,.52,.12);shake=6
+ for(let e of enemies)if(dist(p,e)<245){hit(e,(p.k?3:6)*p.power);if(p.k)e.slow=e.k===5?.55:2.7}
+ shots=shots.filter(b=>!b.bad||dist(b,p)>250)
+ }
+ keys.KeyK=false
+ for(let e of enemies){
+ if(e.hp<=0)continue
+ e.hit-=dt;e.slow-=dt
+ let d=dist(p,e)||1,a=atan2(p.y-e.y,p.x-e.x),boss=e.k===5,ranged=e.k>=4
+ e.face=p.x<e.x?-1:1
+ if(boss&&e.hp<=e.max*.55){
+  e.rage=(e.rage||0)-dt
+  if(e.rage<=0){
+   e.rage=2.1;sound(90,240,.6,.08,'sawtooth')
+   for(let i=-1;i<=1;i++)hazards.push({x:p.x+120*i,y:p.y,life:1})
+  }
+ }
+ if(e.slow>0)continue
+ if(e.wind>0){
+ if((e.wind-=dt)<=0){
+ if(ranged){let n=boss?4:1;for(let j=-n;j<=n;j++)fire(e,e.aim+j*(boss?.24:.16),boss?230:175,red,true);sound(215,60,.25)}
+ else if(dist(p,e.mark)<59)hurt()
+ }
+ continue
+ }
+ let v=(boss?76:e.k===3?145:85)*dt
+ if(d>(boss?165:ranged?265:38))move(e,cos(a)*v,sin(a)*v)
+ else if(ranged)move(e,0,v*sin(time*2+e.phase))
+ for(let o of enemies)if(e!==o){let gap=dist(e,o)||1;if(gap<47)move(e,(e.x-o.x)/gap*dt*62,(e.y-o.y)/gap*dt*62)}
+ if((e.cd-=dt)<=0&&(ranged||d<56)){
+ e.wind=boss?.74:.34;e.aim=a;e.mark={x:p.x,y:p.y};e.cd=boss?1.05:ranged?2.15:.8
+ }
+ if(boss&&d<52)hurt()
+ }
+ shots=shots.filter(b=>{
+ b.x+=b.u*dt;b.y+=b.v*dt
+ if(b.bad){if(dist(b,p)<24){hurt();return false}}
+ else for(let e of enemies)if(e.hp>0&&dist(b,e)<(e.k===5?60:32)){hit(e,2*p.power);return false}
+ return b.x>-10&&b.x<970&&b.y>120&&b.y<580})
+ hazards=hazards.filter(h=>{
+  if((h.life-=dt)>0)return true
+  flash({...h,y:h.y+30},red,96);if(dist(p,h)<69)hurt();sound(170,32,.27);return false
+ })
+ enemies=enemies.filter(e=>e.hp>0)
+ if(!p.hp||!enemies.length){delay=.65;shots=[];if(!p.hp){flash(p,red,110);sound(270,35,.64)}else sound(360,1200,.5)}
+}
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+function text(s,x,y,col=gold,n=16,align='center'){
+ g.font='bold '+n+'px monospace';g.textAlign=align;g.fillStyle='#120a23';g.fillText(s,x+2,y+2);g.fillStyle=col;g.fillText(s,x,y)
+}
+function arc(x,y,r,col,w=2,a=0,b=7){
+ g.beginPath();g.arc(x,y,r,a,b);g.strokeStyle=col;g.lineWidth=w;g.stroke()
+}
+function actor(o){
+ let k=o.k,size=[93,95,80,71,92,181][k],bounce=sin(time*(k===3?9:6)+(o.phase||0))
+ g.save();g.translate(o.x,o.y)
+ g.fillStyle='#0a041da6';g.beginPath();g.ellipse(0,0,size*.38,10,0,0,7);g.fill()
+ if(o===p){
+ g.save();g.scale(1,.33);arc(0,0,45,o.inv>0?ice:gold,4);g.restore()
+ if(o.atk>0&&!k){g.save();g.translate(0,-31);g.rotate(o.angle);arc(0,0,101,gold,9,-1.5,1.5);arc(0,0,109,'white',3,-1.3,1.3);g.restore()}
+ }else{
+ if(o.wind>0){
+ if(k<4)arc(o.mark.x-o.x,o.mark.y-o.y-14,54,red,4)
+ else{g.save();g.translate(0,-30);g.rotate(o.aim);rect(0,-2,490,4,'#ff633699');g.restore()}
+ }
+ if(o.hp<o.max&&k!==5){rect(-21,-size-6,42,5,'#110620');rect(-21,-size-6,42*o.hp/o.max,5,red)}
+ }
+ g.scale(o.face,1)
+ if(o.hit>0)g.filter='brightness(3)'
+ else if(o.slow>0)g.filter='hue-rotate(145deg) brightness(1.6)'
+ if(o.inv>0&&sin(time*26)<0)g.globalAlpha=.6
+ if(o.wind>0||o.atk>0)g.rotate(-.12)
+ if(atlas.naturalWidth)g.drawImage(atlas,k%3*256,k<3?0:256,256,256,-size/2,-size+size*.05+(k===3?bounce*8-18:bounce*(o.moving?5:2)),size,size)
+ g.restore()
+}
+function draw(ms){
+ g.save();g.imageSmoothingEnabled=false
+ if(shake&&state==='fight')g.translate((R()-.5)*shake,(R()-.5)*shake)
+ if(bg.naturalWidth)g.drawImage(bg,0,0,960,540)
+ for(let i=0;i<66;i++)rect((i*103+sin(ms*.001+i)*26)%960,540-(ms*.035+i*53)%540,2,3,'#ffb24fa8')
+ if(state!=='title'&&p){
+ rect(0,0,960,540,['#00000000','#4322ad40','#b404182b','#004b9344','#73061444'][stage-1])
+ for(let h of hazards){arc(h.x,h.y,69,red,3);arc(h.x,h.y,69*h.life,gold,4);text('!',h.x,h.y+8,red,26)}
+ ;[...enemies,p].filter(o=>o.hp>0).sort((a,b)=>a.y-b.y).forEach(actor)
+ for(let b of shots){
+ g.save();g.translate(b.x,b.y-30);g.rotate(atan2(b.v,b.u))
+ g.shadowBlur=13;g.shadowColor=b.col
+ for(let i=5;i>=0;i--){g.globalAlpha=1-i*.15;arc(-i*5,0,5-i*.7,b.col,6)}
+ rect(-6,-3,12,6,'white');g.restore()}
+ for(let b of bursts){
+ let q=1-b.life/.4
+ g.globalAlpha=1-q;arc(b.x,b.y,b.r*q,b.col,6)
+ for(let i=0;i<22;i++){let a=i*2.4,r=b.r*q*(.6+i%4*.16);rect(b.x+r*cos(a),b.y+r*sin(a),5,5,i%2?'white':b.col)}
+ g.globalAlpha=1}
+ rect(0,0,960,58,'#0e041ceb');rect(0,57,960,2,'#bb723f')
+ text(p.k?'WIZARD':'KNIGHT',23,23,gold,16,'left')
+ for(let i=0;i<p.max;i++)rect(23+i*14,33,11,13,i<p.hp?'#ff5262':'#553047')
+ text('FLOOR '+stage+' / 5',480,21,ice,14);text(titles[stage-1].toUpperCase(),480,45,'white',20)
+ text(String(score).padStart(7,'0'),866,37,gold,22,'right')
+ for(let [x,k,name] of [[210,'cast',p.k?'FROST':'SUN'],[660,'dash','DASH']])text(name+' '+(p[k]>0?p[k].toFixed(1):'READY'),x,35,p[k]>0?'#ae99bf':ice,15,'left')
+ let boss=enemies.find(e=>e.k===5);if(boss&&boss.hp<=boss.max*.55)text('INFERNO • DODGE THE MARKS',480,88,gold);if(boss)rect(0,59,960*boss.hp/boss.max,6,red)
+ }
+ g.restore()
+}
+let last=0
+function frame(ms){
+ let dt=Math.min(.08,(ms-last)/1000);last=ms
+ while(dt>0&&state==='fight'){let step=Math.min(dt,.016);update(step);dt-=step}
+ draw(ms);requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></html>
