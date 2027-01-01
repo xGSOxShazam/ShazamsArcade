@@ -27,16 +27,32 @@ h2{font-weight:900;color:#ffcf3d;text-transform:uppercase;text-shadow:0 3px #d62
 #story{font-weight:bold;color:#fff;line-height:1.8}button,#start{background:#1b1047;border:2px solid #ff58aa;color:#ffedb0;box-shadow:0 4px #711475}#start{background:#ffb829;color:#210835;border-color:#fff289;font-size:16px}
 label,small{color:#5cffee}output,#note{color:#ff9421}output{display:block;background:radial-gradient(#ffb233 1px,transparent 1.5px) 0 0/3px 3px;background-clip:text;color:transparent;filter:drop-shadow(0 0 4px #ff4400)}
 @media(max-width:740px){h1{font-size:12vw}#story{font-size:12px}}
+#cab{gap:5vw}
+#machine{font-size:min(1dvh,1.13vw);width:70em;height:100em;position:relative;flex:none}
+#deck{position:absolute;top:4em;left:4.5em;width:61em;height:94em;transform:perspective(175em) rotateX(32deg);background:linear-gradient(90deg,#130d26,#a78abe 1%,#fff 1.5%,#393450 2%,#100622 3% 97%,#383350 98%,#fff 98.5%,#a78abe 99%,#130d26);box-shadow:0 1em #121224,0 1.3em #555071,0 6em 6em #000}
+#c{display:block;margin:auto;width:57.22em;height:94em;box-shadow:0 0 1em #f44986}
+#deck:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#fff1 8%,transparent 10% 69%,#b0ceff10 69% 77%,transparent 77%),linear-gradient(#05002088,transparent 7%,transparent 99%,#fff5)}
+#glass{position:absolute;width:57em;height:17em;left:6.5em;top:.45em;background:#0d0618;border:.55em ridge #73637d;box-shadow:0 0 3em #090314;display:flex;align-items:center;justify-content:center;gap:1em}
+#glass:before,#glass:after{content:'';width:7em;height:7em;border-radius:50%;background:radial-gradient(#060410 20%,transparent 22%),repeating-radial-gradient(#383251 0 .13em,#080615 .16em .36em);border:.4em ridge #584775}
+#screenPanel{flex:none;width:37em;height:14em;box-shadow:0 0 1em #ff288577;border:.25em solid #ca6f40;image-rendering:pixelated}
+.grip{position:absolute;top:79em;right:calc(100% - 3em);width:19em;height:26em;--mirror:1;transform:scaleX(var(--mirror));pointer-events:none}
+#rightHand{left:calc(100% - 3em);--mirror:-1}
+.grip:before{content:'';position:absolute;right:1.9em;top:2em;width:2em;height:5em;background:linear-gradient(#fff598,#ff3a51 35%,#8a062f);border:.35em solid #291332;border-radius:50%;box-shadow:0 0 2em red}
+.grip:after{content:'';position:absolute;inset:0;background:url(hand.webp) center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(.6em 1em .6em #0009);transition:transform 45ms}
+.down:after{transform:translate(.95em,.45em) rotate(4deg)}.down:before{transform:translateX(1em);box-shadow:0 0 3em 1em #ff4477}
+aside{width:min(20vw,300px);max-height:78vh;overflow:auto;scrollbar-width:thin}
+@media(max-aspect-ratio:13/10){aside{display:none}}
+@media(max-aspect-ratio:11/10){#machine{font-size:min(.88dvh,1.34vw);margin-top:1vh}#tools{left:0;justify-content:center}#tools button{padding:5px}}
 </style>
 <div id=cab><aside><small>Shazam's Arcade</small><h2>Dragonheart</h2><i>For Mrs. Shazam</i><label>Score</label><output id=points></output><label>High score</label><b id=best></b><label>Dragon eggs</label><div id=eggs></div><label>Table status</label><div id=note></div></aside>
-<canvas id=c width=1120 height=1840></canvas>
-<aside><small>Awaken the dragon</small><p>Strike all three glowing eggs to release two more balls. Score double during Dragonfire.</p><p>Light all four gold runes to raise your multiplier, up to 5×.</p><label>Flippers</label>A / D &nbsp; or &nbsp; ← / →<label>Plunger</label>Hold Space, then release<label>Nudge</label>Shift &nbsp; · &nbsp; Three quick hits tilt<label>Pause</label>Esc</aside>
+<div id=machine><div id=glass><canvas id=screenPanel width=560 height=210></canvas></div><div id=deck><canvas id=c width=1120 height=1840></canvas></div><div class=grip id=leftHand></div><div class=grip id=rightHand></div></div>
+<aside><small>Awaken the dragon</small><p>Strike all three glowing eggs to release two more balls. Score double during Dragonfire.</p><p>Shoot up either loop twice for an extra ball. Repeat within 7 seconds for a combo. Hit STRIKE below the pink egg for a dragon attack.</p><label>Flippers</label>A / D &nbsp; or &nbsp; ← / →<label>Plunger</label>Hold Space, then release<label>Nudge</label>Shift &nbsp; · &nbsp; Three quick hits tilt<label>Pause</label>Esc</aside>
 <div id=touch><button id=lf>LEFT</button><button id=pull>LAUNCH</button><button id=rf>RIGHT</button></div></div>
 <section id=intro><small>SHAZAM'S ARCADE &nbsp; // &nbsp; PINBALL '97</small><h1>DRAGONHEART</h1><div id=ded>For Mrs. Shazam, with love.</div><p id=story></p><button id=start>1P • Press Start</button></section><div id=tools><button id=pause>Pause</button><button id=music>Music on</button><button id=effects>FX on</button></div>
 <script>
 const g=c.getContext('2d'),art=new Image,theme=new Audio('quest.mp3?v=97'),roar=new Audio('roar.mp3')
 art.src='scales.jpg?v=97';theme.loop=true;theme.volume=.23;roar.volume=.66
-const {sin,cos,PI,hypot,abs,min,max}=Math,cl=(v,a,b)=>max(a,min(b,v)),R=Math.random,amber='#ffad23',aqua='#31ffdc'
+const {atan2,sin,cos,PI,hypot,abs,min,max}=Math,cl=(v,a,b)=>max(a,min(b,v)),R=Math.random,amber='#ffad23',aqua='#31ffdc'
 let ac,bus,hiss,roll,filter,fx=true,bgm=true
 function audio(){
  if(ac){ac.resume();return}
@@ -56,7 +72,7 @@ function knock(x,k=1){voice(3800,580,.064,.62*k,x,true);voice(178,56,.105,.42*k,
 function chime(x,f){voice(f,f*.996,.61,.21,x);voice(f*2.57,f*2.56,.23,.06,x);voice(f*1.5,f*1.5,.35,.08,x,false,.017)}
 let mode='title',balls=[],score=0,record=0,round=1,mult=1,clock=0,saved=0,heat=0,tilt=0,fire=0,shake=0,charge=0,holding=false,delay=0,keys={},sparks=[],labels=[],statusText='',until=0,armed=false
 try{record=+localStorage.dragonHigh||0}catch{}
-const storyText='HIT ALL 3 EGGS FOR DRAGONFIRE MULTIBALL!<br>Hold Space to launch. Use A and D to flip.'
+const storyText='3 EGGS • MULTIBALL &nbsp; / &nbsp; 2 LOOPS • EXTRA BALL<br>Hold Space to launch. Use A and D to flip.'
 story.innerHTML=storyText
 const walls=[],posts=[],bump=[[161,252],[355,252],[258,359]].map(([x,y],i)=>({x,y,i,lit:false,hit:0,cd:0})),runes=[],flips=[1,-1].map(s=>({x:259-120*s,y:786,s,a:.49,w:0}))
 function rail(x,y,u,v,r=5,k='rail'){walls.push({x,y,u,v,r,k,hit:0})}
@@ -75,6 +91,73 @@ for(let s of [1,-1]){
  for(let [x,y] of [[88,207],[259-15,195],[76,306],[185,488],[44,627]])posts.push({x:X(x),y,r:9,hit:0})
  for(let [x,y] of [[117,393],[65,517]])runes.push({x:X(x),y,lit:false})
 }
+let laps=0,extra=0,clip=0,cool=0,comboUntil=0,jackpot=0
+const wing=new Image,poses=[]
+wing.onload=()=>{
+ let w=Math.floor(wing.width/4),h=Math.floor(wing.height/2)
+ for(let i=0;i<8;i++){
+ let a=document.createElement('canvas');a.width=w;a.height=h
+ let ctx=a.getContext('2d');ctx.drawImage(wing,-(i%4)*w,-(i>>2)*h)
+ let im=ctx.getImageData(0,0,w,h),d=im.data
+ for(let j=0;j<d.length;j+=4)if(d[j+1]>Math.max(d[j],d[j+2])+36)d[j+3]=0
+ ctx.putImageData(im,0,0);poses.push(a)
+ }}
+wing.src='flight.webp'
+function orbit(t,dir=1){
+ if(dir<0)t=1-t
+ if(t<.22)return [102,353-158*t/.22]
+ if(t>.78)return [416,195+158*(t-.78)/.22]
+ let a=(t-.22)*PI/.56
+ return [259-157*cos(a),195-115*sin(a)]
+}
+function guide(b,dt){
+ b.progress=min(1,b.progress+dt/.87)
+ let [x,y]=orbit(b.progress,b.dir);b.x=x;b.y=y
+ if(b.progress<1)return
+ let chain=clock<comboUntil;comboUntil=clock+7;laps++
+ award(chain?5000:2000,x,y,aqua);chime(x,1046);burst(x,y,aqua,26)
+ if(laps===2){extra=1;say('EXTRA BALL!',2.2);chime(x,1568)}
+ else say(chain?'ORBIT COMBO!':'SKY LOOP!')
+ b.u=-b.dir*245;b.v=460;b.dir=0;b.idle=0
+}
+function backglass(){
+ const ctx=screenPanel.getContext('2d'),t=3.15-clip
+ ctx.imageSmoothingEnabled=false
+ ctx.fillStyle='#130426';ctx.fillRect(0,0,560,210)
+ if(art.naturalWidth)ctx.drawImage(art,0,0,art.width,art.height*.33,clip?-100*t:0,0,clip?940:560,240)
+ ctx.fillStyle='#10032377';ctx.fillRect(0,0,560,210)
+ function title(s,y,size,color){
+ ctx.font='italic 1000 '+size+'px Arial';ctx.textAlign='center';ctx.lineWidth=8;ctx.strokeStyle='#1d0529';ctx.strokeText(s,280,y,545)
+ ctx.fillStyle='#c21a49';ctx.fillText(s,280,y,545);ctx.fillStyle=color;ctx.fillText(s,280,y-4,545)}
+ if(clip){
+ let x=min(54,-150+290*t)+max(0,t-2.12)*570,y=4+7*sin(t*8)
+ if(poses.length)ctx.drawImage(poses[Math.floor(t*11)%8],x,y,172,150)
+ if(t>.82&&t<2.5){
+ let size=min(1,(t-.82)*4,(2.5-t)*4)
+ for(let i=0;i<92;i++){let f=(i/92+t*1.7)%1
+ ctx.fillStyle=['#ff470a','#ffad12','#ffef72'][i%3];ctx.beginPath();ctx.arc(x+150+340*f*size,y+65+f*(20+sin(i*31+t*12)*39),4+f*17,0,PI*2);ctx.fill()}}
+ title('DRAGON STRIKE  +'+jackpot.toLocaleString(),193,40,amber)
+ }else{
+ title('DRAGONHEART',83,66,'#ffda52')
+ title(String(score).padStart(8,'0'),151,62,'#ff9932')
+ title(extra?'EXTRA BALL LIT':clock<comboUntil?'SHOOT THE LOOP AGAIN':'FOR MRS. SHAZAM',195,26,aqua)}
+ ctx.fillStyle='#09021644';for(let j=0;j<210;j+=4)ctx.fillRect(0,j,560,1)
+}
+function drawLoops(){
+ for(let s of [-1,1]){
+ g.beginPath()
+ for(let i=0;i<=90;i++){let [x,y]=orbit(i/90),[u,v]=orbit(min(1,(i+1)/90)),a=atan2(v-y,u-x)
+ if(i===90)a=PI/2
+ g.lineTo(x-17*s*sin(a),y+17*s*cos(a))}
+ for(let [c,w] of [['#08031b',6],['#6657a5',4],['#cefbff',1.6]]){g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+ }
+ for(let i=0;i<33;i++){let [x,y]=orbit(i/32);disk(x,y,3,(i+Math.floor(clock*15))%7<3?aqua:'#614b88')}
+ for(let x of [102,416]){text('LOOP',x,369,14,aqua);line(x-8,343,x,335,3,amber);line(x,335,x+8,343,3,amber)}
+ g.fillStyle='#100721ce';g.fillRect(168,119,181,34)
+ text(extra?'EXTRA BALL LIT':laps<2?'LOOP '+laps+'/2  +BALL':clock<comboUntil?'COMBO LIT':'SKY LOOP',259,141,15,amber)
+ if(clock>=cool&&!fire&&balls.length===1){light(258,431,34,'#ffa019ac');text('▲',258,429,23,amber);text('STRIKE',258,447,13,'#fff6bd')}
+}
+
 function say(s,d=1.5){statusText=s;until=clock+d}
 function ball(x,y,u=0,v=0){return {x,y,u,v,trail:[],idle:0,hit:0}}
 function serve(){balls=[ball(526,813)];armed=true;charge=0;holding=false;fire=0;heat=tilt=0;delay=0;say('HOLD SPACE • RELEASE',1000)}
@@ -83,7 +166,7 @@ function launch(){
  let b=balls[0];b.v=-1700-530*charge;b.u=0;armed=holding=false;saved=clock+9;charge=0
  knock(526);voice(250,1350,.37,.42,526,true);say('BALL SAVE • 9 SEC',.65)
 }
-function begin(){audio();if(mode!=='pause'){round=1;flips.forEach(a=>a.a=.49);walls.forEach(f=>f.cd=0);score=clock=0;mult=1;labels=[];sparks=[];for(let b of [...bump,...runes])b.lit=false,b.cd=b.hit=0;serve();theme.currentTime=0}
+function begin(){audio();if(mode!=='pause'){laps=extra=clip=cool=comboUntil=0;round=1;flips.forEach(a=>a.a=.49);walls.forEach(f=>f.cd=0);score=clock=0;mult=1;labels=[];sparks=[];for(let b of [...bump,...runes])b.lit=false,b.cd=b.hit=0;serve();theme.currentTime=0}
  mode='play';intro.hidden=true;pause.hidden=false;if(bgm)theme.play().catch(()=>{});start.blur()}
 function stop(state){
  mode=state;theme.pause();roar.pause();keys={};holding=false;pause.hidden=true;intro.hidden=false
@@ -156,6 +239,7 @@ function collide(b,f,x,y,u=x,v=y,r=9,restitution=.76,omega=0){
  if(f.s&&abs(omega)<.1){let tangent=b.u*ny-b.v*nx;b.u-=ny*tangent*.008;b.v+=nx*tangent*.008}
 }
 function simulate(dt){
+ clip=max(0,clip-dt/.91)
  clock+=dt;tilt=max(0,tilt-dt);heat=max(0,heat-dt*.65);shake=max(0,shake-dt*33)
  if(fire>0&&(fire-=dt)<=0){bump.forEach(f=>f.lit=false);say('DRAGON RESTS')}
  for(let a of flips){
@@ -169,15 +253,24 @@ function simulate(dt){
  if(delay>0){delay-=dt;if(delay<=0)serve();return}
  let count=balls.length
  for(let i=0;i<count;i++){
- let b=balls[i];b.v+=1420*dt;b.u*=1-.087*dt;b.v*=1-.087*dt
+ let b=balls[i];if(b.dir){guide(b,dt);continue}b.v+=1420*dt;b.u*=1-.087*dt;b.v*=1-.087*dt
  let speed=hypot(b.u,b.v);if(speed>2250){b.u*=2250/speed;b.v*=2250/speed}
+ let oldY=b.y
  b.x+=b.u*dt;b.y+=b.v*dt
+ if(b.y>620)b.loopLocked=false;
+ if(!b.loopLocked&&oldY>=353&&b.y<353&&b.v< -160&&min(abs(b.x-102),abs(b.x-416))<31){
+ b.loopLocked=true;b.progress=0;b.dir=b.x<259?1:-1;b.u=b.v=0;voice(200,1450,.82,.09,b.x);continue
+ }
+ if(oldY>=416&&b.y<416&&abs(b.x-258)<32&&b.v< -240&&clock>=cool&&!fire&&balls.length===1){
+ cool=clock+24;clip=3.15;jackpot=7500*mult;say("DRAGON STRIKE!");award(7500,258,416)
+ if(fx){roar.currentTime=0;roar.play().catch(()=>{})}
+ }
  for(let f of walls)collide(b,f,f.x,f.y,f.u,f.v,f.r,f.k==='rail'?.61:.77)
  for(let f of posts)collide(b,f,f.x,f.y,f.x,f.y,f.r,.84)
  for(let f of bump)collide(b,f,f.x,f.y,f.x,f.y,39,.89)
  for(let a of flips)collide(b,a,a.x,a.y,a.x+a.s*98*cos(a.a),a.y+98*sin(a.a),10,.48,a.s*a.w)
  for(let j=0;j<i;j++){
- let o=balls[j],x=b.x-o.x,y=b.y-o.y,d=hypot(x,y)||.01;if(d>=22)continue
+ let o=balls[j];if(o.dir)continue;let x=b.x-o.x,y=b.y-o.y,d=hypot(x,y)||.01;if(d>=22)continue
  x/=d;y/=d;let p=(22-d)/2;b.x+=x*p;o.x-=x*p;b.y+=y*p;o.y-=y*p
  let vn=.95*((o.u-b.u)*x+(o.v-b.v)*y);if(vn>0){b.u+=vn*x;b.v+=vn*y;o.u-=vn*x;o.v-=vn*y;if(vn>100)knock(b.x,.6)}
  }
@@ -190,7 +283,7 @@ function simulate(dt){
  }
  balls=balls.filter(b=>b.y<925)
  if(!balls.length){if(fire>0)bump.forEach(f=>f.lit=false);
- if(clock<saved){balls=[ball(526,812,0,-1740-240*R())];say('BALL SAVED');chime(526,660)}
+ if(extra&&clock>=saved){extra=0;delay=1;say('EXTRA BALL!');chime(258,1180)}else if(clock<saved){balls=[ball(526,812,0,-1740-240*R())];say('BALL SAVED');chime(526,660)}
  else{voice(300,42,.72,.28,258);if(round===3)stop('end');else{round++;delay=1;say('BALL '+round);mult=1}}
  }
 }
@@ -229,7 +322,7 @@ function render(dt){
  for(let i=0;i<=30;i++){let a=PI*i/30,x=280+243*cos(a),y=204-167*sin(a),on=(i+Math.floor(clock*12))%6<2
  let color=fire>0?'#ff6927':on?amber:'#3e978a'
  disk(x,y,3,color);if(on)light(x,y,15,color+'ba')}
- for(let f of walls)if(f.hit>0){f.hit-=dt;line(f.x,f.y,f.u,f.v,8,'white');light((f.x+f.u)/2,(f.y+f.v)/2,87,'#ffca6399')}
+ drawLoops();for(let f of walls)if(f.hit>0){f.hit-=dt;line(f.x,f.y,f.u,f.v,8,'white');light((f.x+f.u)/2,(f.y+f.v)/2,87,'#ffca6399')}
  for(let f of bump){
  let {x,y}=f,col=[aqua,amber,'#ff49b1'][f.i],a=max(0,f.hit);f.hit-=dt
  g.save();g.translate(x,y);let s=1-a*.34;g.scale(s,s)
@@ -262,11 +355,13 @@ function render(dt){
  let msg=clock<until?statusText:clock<saved?'SAVE '+Math.ceil(saved-clock)+'s':fire>0?'DRAGONFIRE':'DRAGONHEART'
  g.fillStyle='#170716';g.fillRect(12,871,486,43);text('BALL '+round+' / 3',74,898,15,aqua);text(msg,248,898,14,amber);text(String(score).padStart(7,'0'),427,898,19,'#ffb327')
  g.fillStyle='#11051c66';for(let j=872;j<914;j+=3)g.fillRect(12,j,486,.8)
- points.textContent=score.toLocaleString();best.textContent=record.toLocaleString();eggs.textContent=bump.map(b=>b.lit?'◆':'◇').join('   ');note.textContent=msg
+ points.textContent=score.toLocaleString();best.textContent=record.toLocaleString();eggs.textContent=bump.map(b=>b.lit?'◆':'◇').join('   ');note.textContent=msg;backglass()
+ leftHand.classList.toggle('down',flips[0].a<.35)
+ rightHand.classList.toggle('down',flips[1].a<.35)
 }
 let last=0,acc=0
 function frame(ms){let d=min(.067,(ms-last)/1000);last=ms
- if(mode==='play'){acc+=d;while(acc>=1/360&&mode==='play'){simulate(1/360);acc-=1/360}render(d)}
+ if(mode==='play'){acc+=d*.91;while(acc>=1/360&&mode==='play'){simulate(1/360);acc-=1/360}render(d)}
  if(roll){let speed=max(0,...balls.map(b=>hypot(b.u,b.v)));roll.gain.setTargetAtTime(mode==='play'&&fx?min(.13,speed/9500):0,ac.currentTime,.035);filter.frequency.value=130+speed*.39}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
