@@ -82,23 +82,33 @@ function avatar(x,y,walk,t){
 const originals=['Dragonheart','Galaxy','Midnight','Ballistics','Kickshift'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45','#ff9350'],centers=[547,686,819,956,547]
 const bonus=['Prism Break','Ice Riot','Hot Streak','Kingpin','Dust County','Beat Circuit','Abyss Run']
 const covers=bonus.map((_,i)=>{let a=new Image;a.src='cab'+i+'.jpg';return a})
-let names=originals,floorIndex=0
-const floors=document.createElement('button')
-floors.textContent='Floor 1/3 ›'
-document.querySelector('footer a').before(floors)
-floors.onclick=()=>{
- floorIndex=(floorIndex+1)%3
- floors.textContent='Floor '+(floorIndex+1)+'/3 ›'
- names=floorIndex?['Dragonheart',...bonus.slice((floorIndex-1)*4,floorIndex*4)]:originals
- if(floorIndex===2)names.push('Kickshift')
- near=-2;target=null;floors.blur();tone(670)
-}
+const names=[...originals,...bonus,'Lucky Dip']
+const sideSpots=[688,763,847,938].map(y=>[454-(y-650)*.69,y])
+sideSpots.push(...sideSpots.map(([x,y])=>[1500-x,y]))
+colors.push('#ffa739','#47faff','#ffdd68','#fa6aff','#ff6a57','#61cfff','#74ffe1','#ff87b4')
+function sideArt(t){
+ for(let i=0;i<8;i++){
+ const [a,b]=sideSpots[i],j=i%4,right=i>=4
+ let [u,v,w,h]=[[329,523,45,84],[269,564,56,99],[203,604,67,110],[117,656,81,137]][j]
+ if(right)u=1500-u
+ let tint=colors[5+i]
+ g.save();g.translate(u,v);g.transform(1,right?.48:-.48,right?-.4:.4,1,0,0)
+ const art=covers[i===7?Math.floor(t/2)%7:i]
+ if(art.naturalWidth)g.drawImage(art,art.width*.24,0,art.width*.52,art.height,-w/2,-h/2,w,h)
+ g.fillStyle='#ffffff3a';g.fillRect(-w/2,(t*35%h)-h/2,w,3)
+ g.restore()
+ g.save();g.translate(a,b);g.textAlign='center';g.font='bold 17px monospace'
+ g.strokeStyle=tint;g.lineWidth=2;g.shadowColor=tint;g.shadowBlur=near===i+5?16:4
+ g.fillStyle='#100728e6';g.fillRect(-69,-16,138,30);g.strokeRect(-69,-16,138,30)
+ g.fillStyle=tint;g.fillText(names[i+5].toUpperCase(),0,5,129);g.restore()
+ }}
 let x=750,y=872,facing=0,back=true,target=null,keys={},near=-1,last=0
 function launch(){
  if(near<0||machine.open)return
  keys={};target=null;[440,659,880].forEach((n,i)=>tone(n,i*.065))
- let extra=bonus.indexOf(names[near]);title.textContent=extra>=0?names[near]:near===4?'Kickshift':near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
- machine.showModal();mix();screenGame.src=extra>=0?"Classics.html?"+extra:near===4?'Kickshift.html':near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
+ let slot=near===12?Math.floor(Math.random()*12):near
+ title.textContent=['Dragonheart • For Mrs. Shazam','Galaxy Outlaws','Midnight Overdrive','Gate Zero: Ballistics','Kickshift'][slot]||names[slot]
+ machine.showModal();mix();screenGame.src=['Dragon.html','Galaxy.html','Midnight.html','GateZero_Ballistics.html','Kickshift.html'][slot]||'Classics.html?'+(slot-5)
  try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src')]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
 }
 screenGame.onload=()=>{if(machine.open)screenGame.focus()}
@@ -116,6 +126,13 @@ window.onkeyup=e=>delete keys[e.code]
 window.onblur=()=>keys={}
 canvas.onpointerdown=e=>{
  let b=canvas.getBoundingClientRect(),u=1500*(e.clientX-b.left)/b.width,v=1000*(e.clientY-b.top)/b.height
+ let side=sideSpots.findIndex(([a,b])=>Math.abs(u-a)<75&&Math.abs(v-b)<33)
+ let z=Math.min(u,1500-u)
+ if(side<0&&z<405&&v>=405&&v<855){
+ let n=z<157?3:z<228?2:z<296?1:0
+ if(v>=394+32*n&&v<=668+n*69)side=n+(u>750?4:0)
+ }
+ if(side>=0){if(near===5+side)launch();else target=sideSpots[side];return}
  if(u>=1125&&u<1325&&v>=210&&v<=479){if(near===0)launch();else target=[1100,523];return}
  let i=centers.findIndex((c,n)=>n>0&&Math.abs(c-u)<66)
  if(v<505&&i>=0&&names[i]){if(i===near)launch();else target=[centers[i],551]}
@@ -138,9 +155,11 @@ function draw(ms){
  }
  let step=Math.hypot(x-ox,y-oy);stride+=step/scale(y)
  let i=x>=1030&&y<586?0:centers.findIndex((c,n)=>n>0&&Math.abs(c-x)<67&&y<622)
+ let side=sideSpots.findIndex(([a,b])=>Math.abs(x-a)<78&&Math.abs(y-b)<37)
+ if(side>=0)i=5+side
  if(i!==near){
  near=i;play.hidden=i<0
- if(i>=0){tone(523);play.textContent='[E] PLAY '+names[i].toUpperCase();play.style.left=i===0?'80%':centers[i]/15+'%';play.style.top=i===0?'23%':'26%';play.style.setProperty('--h',colors[i])}}
+ if(i>=0){tone(523);play.textContent='[E] PLAY '+names[i].toUpperCase();play.style.left=side>=0?(side<4?26:74)+'%':i===0?'80%':centers[i]/15+'%';play.style.top=side>=0?(sideSpots[side][1]-172)/10+'%':i===0?'23%':'26%';play.style.setProperty('--h',colors[i])}}
  g.clearRect(0,0,1500,1000)
  g.save()
  if(dragon.naturalWidth){
@@ -163,6 +182,7 @@ function draw(ms){
  g.restore()
  }
  if(target){g.strokeStyle='#69ffff';g.lineWidth=3;g.beginPath();g.ellipse(...target,18,7,0,0,7);g.stroke()}
+ sideArt(t)
  avatar(x,y,step>.1,t)
 }
 requestAnimationFrame(draw)

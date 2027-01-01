@@ -13,17 +13,18 @@ nav{display:none;position:absolute;inset:auto 2% 3%;gap:2%}nav button:last-child
 @media(pointer:coarse){nav{display:flex}nav button{font-size:2.6cqw;padding:2cqw 4cqw}}
 </style>
 <main><canvas width=1024 height=576></canvas>
-<nav hidden><button data-k=ArrowLeft>BACK</button><button data-k=ArrowRight>FRONT</button><button data-k=Space>JUMP</button></nav>
+<nav hidden><button data-k=ArrowLeft>BACK</button><button data-k=ArrowRight>FRONT</button><button data-k=KeyX>TRICK</button><button data-k=KeyW>BOOST</button><button data-k=Space>JUMP</button></nav>
 <button id=pause hidden>II</button>
 <section><small>DETROIT　//　BMX　’99</small><h1>KICKSHIFT</h1>
 <p id=info>12 rooftops. Three lives. Chain flips for up to 5×.</p>
-<p>SPACE　 Jump off the yellow lip<br>← / →　 Hold to flip in the air<br>Land wheels down to bank your tricks.</p>
+<p>SPACE　 Jump off the yellow lip<br>← / →　 Hold to flip in the air<br>X　 Hold to grind • Tap midair for a 360<br>W　 Burn boost for longer jumps</p>
 <div id=buttons><button id=start>1P　•　RIDE</button><button id=mute>SOUND ON</button></div><small id=record></small></section></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),menu=$('section'),nav=$('nav'),pause=$('#pause'),start=$('#start'),mute=$('#mute'),info=$('#info'),title=$('h1')
 const city=new Image,rider=new Image
 city.src='rooftops.jpg';rider.src='rider.webp'
 const {min,max,sin,cos,PI,abs,round,floor,atan,hypot}=Math,tau=2*PI,ink='#1a1132',lime='#faff54',mint='#72fff3',hot='#ff6236'
+let grind=0,twist=0,tricks=0,fuel=65,turbo=0,rail=0,perfect=false
 let state='menu',ac,sound=true,best=0,keys={},x,y,vy,angle,spin,ground,queued,life,points,chain,index,step,cam,t=0,clock=0,notice='',ttl=0,particles=[],loot=[],collected,last=0,crash,shake=0,air=0
 try{best=+localStorage.ksBest||0}catch{}
 $('#record').textContent='HIGH SCORE　'+best
@@ -41,12 +42,12 @@ for(let i=0;i<=12;i++){
 function height(r,v){return r.h-r.rise*max(0,min(1,(v-r.right+205)/205))**2}
 function speed(i){return 390+i*12}
 function reset(){
- let r=roofs[index];x=r.left+106;y=r.h;vy=spin=angle=air=queued=0;ground=true;cam=x-260;keys={};particles=[];collected=0;shake=0
+ grind=twist=tricks=turbo=rail=0;perfect=false;let r=roofs[index];x=r.left+106;y=r.h;vy=spin=angle=air=queued=0;ground=true;cam=x-260;keys={};particles=[];collected=0;shake=0
 }
 function begin(){
  if(!ac&&window.AudioContext)ac=new AudioContext();ac?.resume()
  if(state!=='pause'){
- index=points=clock=chain=0;life=3;notice='';ttl=0;reset()
+ fuel=65;index=points=clock=chain=0;life=3;notice='';ttl=0;reset()
  loot=[]
  for(let i=0;i<12;i++){
  let r=roofs[i]
@@ -63,7 +64,10 @@ function panel(s){
 }
 start.onclick=begin;mute.onclick=()=>{sound=!sound;mute.textContent=sound?'SOUND ON':'MUTED';mute.blur();beep(510,890)}
 pause.onclick=()=>panel('pause');onblur=()=>{if(state==='run')panel('pause')}
-function press(k){if(state!=='run')return;keys[k]=1;if(k==='Space')queued=.12}
+function press(k){if(state!=='run')return;keys[k]=1
+ if(k==='KeyW'&&fuel>=35&&turbo<=0){turbo=.85;fuel-=35;beep(170,900,.35,.07,'sawtooth')}
+ if(k==='KeyX'&&!ground&&twist<=0){twist=.36;tricks++;beep(450,1600,.2)}
+ if(k==='Space')queued=.12}
 onkeydown=e=>{if(e.repeat)return;let k=e.code
  if(k==='Escape'){if(state==='run')panel('pause');else if(state==='pause')begin();return}
  if(k==='Enter'&&state!=='run'&&state!=='crash'){e.preventDefault();begin();return}
@@ -79,12 +83,20 @@ function tick(d){
  angle+=5*d;y+=230*d
  if((crash-=d)<=0){if(!life)panel('lost');else{reset();state='run';nav.hidden=pause.hidden=false}}return}
  clock+=d
- let r=roofs[index],s=speed(index),old=y
+ let r=roofs[index],s=speed(index)+(turbo>0?145:0),old=y
+ turbo-=d;twist=max(0,twist-d)
+ if(turbo>0&&Math.random()<.43)burst(x-34,y-25,2,mint)
+ let zone=x-r.left
+ if(ground&&keys.KeyX&&zone>290&&zone<r.right-r.left-235){
+ grind=min(1,grind+d*12);rail+=d
+ if(Math.random()<.25)burst(x,y,2,lime)
+ if(floor(rail*12)>floor((rail-d)*12))beep(110,38,.08,.04,'square')
+ }else grind=max(0,grind-d*14)
  queued-=d
- if(ground&&queued>0){ground=false;queued=0;air=0;vy=x>r.right-125?-638:-477;burst(x,y,11,lime);beep(210,720,.2)}
+ if(ground&&queued>0){perfect=x>r.right-48;ground=false;queued=0;air=0;vy=x>r.right-125?-638:-477;burst(x,y,11,lime);beep(210,720,.2)}
  x+=s*d;cam=x-260
  if(ground){
- y=height(r,x);angle=atan((height(r,x)-height(r,x-2))/2)
+ y=height(r,x)-grind*34;angle=atan((height(r,x)-height(r,x-2))/2)
  if(x>r.right){ground=false;vy=-310;air=0}
  }else{
  air+=d;vy+=1350*d;y+=vy*d
@@ -97,13 +109,16 @@ function tick(d){
  if(next&&x>=next.left&&x-s*d<next.left&&y>next.h+4)return bail('SHORT JUMP')
  if(land&&x>=land.left&&vy>0&&y>=height(land,x)&&old<=height(land,x)+10){
  let turns=round(angle/tau)
- if(abs(angle-turns*tau)>.72)return bail('LAND WHEELS DOWN')
+ if(twist>.07)return bail('LATE 360');if(abs(angle-turns*tau)>.72)return bail('LAND WHEELS DOWN')
  y=height(land,x);ground=true;spin=angle=0;burst(x,y,14,mint);beep(160,42,.18,.12)
  if(land!==r){
- index++;chain=turns?min(5,chain+1):1
- let value=(200+abs(turns)*650+collected*125)*chain
- points+=value;notice=(turns?(turns<0?'BACKFLIP':'FRONTFLIP')+' ×'+chain:'CLEAN')+'  +'+value;ttl=.84;collected=0
- if(index===12){points+=life*500;panel('won');return}
+ index++;chain=turns||tricks||rail>.27?min(5,chain+1):1
+ let value=(200+abs(turns)*650+collected*125+tricks*450+floor(rail*10)*40+(perfect?300:0))*chain
+ fuel=min(100,fuel+collected*6+tricks*8+abs(turns)*15+rail*10)
+ 
+ points+=value;notice=[rail>.1?'GRIND':'',perfect?'PERFECT':'',turns?(turns<0?'BACKFLIP':'FRONTFLIP'):'',tricks?tricks*360+'°':''].filter(Boolean).join(' + ')||'CLEAN'
+ notice+='  ×'+chain+'  +'+value;ttl=.86;collected=rail=tricks=twist=0;perfect=false
+  if(index===12){points+=life*500;panel('won');return}
  }}
  if(y>630)return bail('MISSED THE ROOF')
  }
@@ -122,6 +137,9 @@ function roof(r,i){
  for(let z=0;z<4;z++)box(j+7+15*(z%2),h+30+57*k+20*floor(z/2),12,17,(j+k*7+z)%11<3?'#fc9264':'#483955')}}
  box(0,h,w,18,'#5b4056');box(0,h,w,5,'#ffdeb5');box(0,h+10,w,4,'#24152e')
  if(r.rise){
+ for(let x=298;x<w-245;x+=77){box(x,h-33,7,33,ink);box(x,h-33,2,33,mint)}
+ box(280,h-36,w-510,8,ink);box(280,h-36,w-510,3,mint)
+ label('X • GRIND',305,h-47,15,mint)
  let base=w-205
  g.beginPath();g.moveTo(base,h);g.quadraticCurveTo(base+102,h,w,h-r.rise);g.lineTo(w,h+12);g.lineTo(base,h+12);g.fillStyle='#261939';g.fill()
  for(let j=0;j<205;j+=4){
@@ -137,6 +155,7 @@ function roof(r,i){
 }
 function bike(X,Y,size,a){
  g.save();g.translate(X,Y-size*.41);g.rotate(a)
+ if(twist>0){g.scale(cos(tau*twist/.36),1)}
  if(rider.naturalWidth)g.drawImage(rider,-size*2/3,-size*.59,size*4/3,size)
  g.restore()
 }
@@ -158,16 +177,19 @@ function draw(){
  g.save();g.translate(o.x,o.y+4*sin(t*6+o.x));g.rotate(PI/4)
  box(-12,-12,24,24,ink);box(-10,-10,20,20,lime);box(-6,-6,12,12,'#ff8a2e');box(-4,-4,6,6,'white');g.restore()}
  for(let o of particles)box(o.x,o.y,5,4,o.col)
+ if(turbo>0){for(let i=0;i<11;i++)box(x-90-i*17,y-10-i*9,45+i*4,3,'#70ffff98')}
  bike(x,y,114,angle)
+ if(rail>0&&grind>.2)label('GRIND +'+floor(rail*10)*40,x,y-129,21,mint,'center')
  g.restore()
  box(0,0,1024,62,'#170e2cec')
  label('KICKSHIFT',20,40,28,hot)
  label('GAP '+min(index+1,12)+' / 12',227,38,19,'white')
  label('LIVES '+life,419,38,19,mint)
+ label('BOOST',565,37,15,mint);box(631,24,85,14,'#4f3262');box(631,24,fuel*.85,14,fuel>=35?mint:hot)
  label(String(points).padStart(7,'0'),884,41,32,lime,'right')
  for(let i=0;i<12;i++)box(1+i*85.3,59,82,4,i<index?mint:i===index?lime:'#644067')
  let left=roofs[index].right-x
- if(ttl>0)label(notice,512,122,38,state==='crash'?'white':lime,'center')
+ if(ttl>0)label(notice,512,122,28,state==='crash'?'white':lime,'center')
  else if(ground&&left<300)label(left<125?'JUMP!':'GET READY',260,y-147,26,left<125?lime:'white','center')
  else if(!ground&&abs(angle)>1)label(abs(round(angle*180/PI))+'°',260,y-131,25,mint,'center')
  g.restore()
