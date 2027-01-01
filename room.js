@@ -93,9 +93,19 @@ function sideArt(t){
  if(right)u=1500-u
  let tint=colors[5+i]
  g.save();g.translate(u,v);g.transform(1,right?.48:-.48,right?-.4:.4,1,0,0)
- const art=covers[i===7?Math.floor(t/2)%7:i]
+ if(i===7){
+ g.scale(.87,.85)
+ g.fillStyle='#180932';g.fillRect(-w/2,-h/2,w,h)
+ g.strokeStyle='#ff549d';g.lineWidth=4;g.strokeRect(-w/2+3,-h/2+3,w-6,h-6)
+ const glyph=['0111110','1100011','1100011','0000111','0001110','0011000','0011000','0000000','0011000','0011000']
+ for(let d of [5,0])glyph.forEach((row,y)=>[...row].forEach((v,x)=>{
+ if(v==='1'){g.fillStyle=d?'#e53081':y<3?'#fffad2':'#ffcf44';g.fillRect(x*9-31,y*10-52+d,9,10)}
+ }))
+ }else{
+ const art=covers[i]
  if(art.naturalWidth)g.drawImage(art,art.width*.24,0,art.width*.52,art.height,-w/2,-h/2,w,h)
  g.fillStyle='#ffffff3a';g.fillRect(-w/2,(t*35%h)-h/2,w,3)
+ }
  g.restore()
  g.save();g.translate(a,b);g.textAlign='center';g.font='bold 17px monospace'
  g.strokeStyle=tint;g.lineWidth=2;g.shadowColor=tint;g.shadowBlur=near===i+5?16:4
