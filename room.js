@@ -79,13 +79,13 @@ function avatar(x,y,walk,t){
  g.drawImage(img,l,b,w,h,-width/2,-height,width,height)
  g.restore()
 }
-const names=['Dragonheart','Galaxy','Midnight','Ballistics','Emberfall'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45','#ff9350'],centers=[547,686,819,956,547]
+const names=['Dragonheart','Galaxy','Midnight','Ballistics','Kickshift'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45','#ff9350'],centers=[547,686,819,956,547]
 let x=750,y=872,facing=0,back=true,target=null,keys={},near=-1,last=0
 function launch(){
  if(near<0||machine.open)return
  keys={};target=null;[440,659,880].forEach((n,i)=>tone(n,i*.065))
- title.textContent=near===4?'Emberfall':near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
- machine.showModal();mix();screenGame.src=near===4?'Emberfall.html':near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
+ title.textContent=near===4?'Kickshift':near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
+ machine.showModal();mix();screenGame.src=near===4?'Kickshift.html':near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
  try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src').split('?')[0]]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
 }
 screenGame.onload=()=>{if(machine.open)screenGame.focus()}
