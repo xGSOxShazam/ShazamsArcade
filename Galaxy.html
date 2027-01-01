@@ -1,0 +1,150 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Galaxy Outlaws</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06041c;color:white;font:bold 15px monospace;overflow:hidden}body:before{content:'';position:absolute;inset:0;background:linear-gradient(#060321aa,#0c0325e8),url(galaxy.jpg) center/cover}
+canvas{position:absolute;inset:0;margin:auto;height:min(100dvh,80vw);width:min(125dvh,100vw);touch-action:none}
+main{position:absolute;inset:0;background:linear-gradient(90deg,#06071ff7,transparent 93%),url(galaxy.jpg) center/cover;display:flex;flex-direction:column;justify-content:center;align-items:start;padding:7vw}
+body:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#08042222 3px 4px)}
+main[hidden]{display:none}h1{font:italic 1000 min(10vw,16vh)/.84 Arial;letter-spacing:-.08em;transform:scaleX(.91);transform-origin:left;margin:4vh 0;color:#8affff;text-shadow:0 5px #1463b5,0 9px #270563}em{color:#ffca56;text-shadow:0 5px #e34248,0 9px #730b62}button{border:0;background:#61f9ff;color:#100738;box-shadow:0 5px #1770bf;padding:13px 19px;font:bold 15px monospace;cursor:pointer;margin:6px 8px 4px 0}button+button{background:#ff72ae;box-shadow:0 5px #941358}button:hover{background:white}small{letter-spacing:3px;color:#ffdc86}p{font-size:clamp(12px,1.4vw,18px);line-height:1.65;text-shadow:1px 2px #000}#mute{position:absolute;right:2%;top:2%;font-size:12px;background:#130f39cc;box-shadow:none;color:white;border:1px solid #fff5;padding:8px}
+@media(max-aspect-ratio:4/5){canvas{width:156.25vw;height:125vw;left:-28.125vw;right:auto}h1{font-size:15vw}main{background-position:60% center}button{font-size:12px}}
+</style>
+<canvas id=c width=1000 height=800></canvas>
+<main id=menu><small>SHAZAM'S ARCADE &nbsp; / &nbsp; 03</small><h1>GALAXY<br><em>OUTLAWS</em></h1><p id=msg></p><div><button id=solo>1P · SOLO</button><button id=duo>2P · CO-OP</button></div></main><button id=mute>SOUND ON</button>
+<script>
+const g=c.getContext('2d'),atlas=new Image,sky=new Image,ships=[],song=new Audio('outlaws.mp3'),blue='#50edff',pink='#ff5ba2',gold='#ffd559',R=Math.random,{sin,cos,atan2,hypot,PI}=Math,cl=(x,a,b)=>Math.max(a,Math.min(x,b))
+let mode='menu',keys={},pilots,foes,bolts,drops,fx,t,score,high=0,sector,wave,delay,chief,blast,shake,streak,timer,ac,aud=true,drag=null
+try{high=+localStorage.galaxyBest||0}catch{}
+song.loop=true;song.volume=.37
+const help='Move with WASD or arrows. Guns fire automatically.<br>SPACE clears hostile fire. ESC pauses.<br>Co-op: P1 uses WASD + SPACE. P2 uses arrows + M.'
+msg.innerHTML=help+'<br>HIGH SCORE &nbsp; '+high
+function tone(h,d=.14,v=.06,end=80){if(!aud||!ac)return;let a=ac.createOscillator(),b=ac.createGain(),s=ac.currentTime;a.type='square';a.frequency.value=h;a.frequency.exponentialRampToValueAtTime(end,s+d);b.gain.value=v;b.gain.exponentialRampToValueAtTime(.0001,s+d);a.connect(b).connect(ac.destination);a.start();a.stop(s+d)}
+mute.onclick=()=>{aud=!aud;mute.textContent=aud?'SOUND ON':'MUTED';mute.blur();music()}
+function music(){if(aud&&mode==='play')song.play().catch(()=>{});else song.pause()}
+atlas.onload=()=>{for(let i=0;i<4;i++){
+let a=document.createElement('canvas'),w=a.width=atlas.width>>1,h=a.height=atlas.height>>1,b=a.getContext('2d')
+b.drawImage(atlas,-(i%2)*w,-(i>>1)*h)
+let im=b.getImageData(0,0,w,h),d=im.data
+for(let j=0;j<d.length;j+=4)if(d[j+1]>Math.max(d[j],d[j+2])+38)d[j+3]=0
+b.putImageData(im,0,0);if(i===1)b.clearRect(0,h*.71,w,h*.29);if(i===3){let full=document.createElement("canvas");full.width=w;full.height=h+100;let q=full.getContext("2d");q.drawImage(atlas,-w,-h+100);let pixels=q.getImageData(0,0,w,h+100),buf=pixels.data;for(let j=0;j<buf.length;j+=4)if(buf[j+1]>Math.max(buf[j],buf[j+2])+38)buf[j+3]=0;q.putImageData(pixels,0,0);a=full}ships.push(a)
+}}
+sky.src='orbit.jpg';atlas.src='fleet.webp'
+function start(n){
+ if(!ac)ac=new AudioContext();ac.resume();keys={};drag=null
+ if(mode!=='pause'){
+ pilots=Array.from({length:n},(_,i)=>({x:n===1?320:215+i*210,y:684,hp:4,power:2,bombs:2,cd:0,inv:2,i}))
+ foes=[];bolts=[];drops=[];fx=[];t=score=wave=blast=shake=streak=timer=0;sector=1;delay=.9;chief=null;song.currentTime=0
+ }
+ mode='play';menu.hidden=true;music();tone(300,.4,.06,1200)
+}
+function stop(state){mode=state;music();menu.hidden=false;drag=null
+ if(score>high){high=score;try{localStorage.galaxyBest=high}catch{}}
+ msg.innerHTML=(state==='pause'?'PAUSED':'GAME OVER')+' &nbsp; '+score+' PTS &nbsp; / &nbsp; BEST '+high+'<br>'+help
+ solo.textContent=state==='pause'?'RESUME':'1P · RETRY';duo.hidden=state==='pause'
+}
+solo.onclick=()=>start(1);duo.onclick=()=>start(2)
+onblur=()=>{if(mode==='play')stop('pause')}
+onkeydown=e=>{let k=e.code;if(e.repeat)return
+ if(k==='Escape'){if(mode==='play')stop('pause');else if(mode==='pause')start(1);return}
+ if(mode!=='play'){if(k==='Enter'||k==='Digit1'||k==='Digit2'){e.preventDefault();start(k==='Digit2'?2:1)}return}
+ e.preventDefault();keys[k]=true;if(k==='Space'||k==='KeyM')bomb(pilots[k==='Space'?0:1])}
+onkeyup=e=>delete keys[e.code]
+function touch(e){let b=c.getBoundingClientRect();drag=[(e.clientX-b.left)*1000/b.width-180,(e.clientY-b.top)*800/b.height-52]}
+c.onpointerdown=e=>{if(mode!=='play')return;if(!e.isPrimary)return bomb(pilots[0]);c.setPointerCapture(e.pointerId);touch(e)}
+c.onpointermove=e=>{if(drag&&e.isPrimary)touch(e)}
+c.onpointerup=c.onpointercancel=e=>{if(e.isPrimary)drag=null}
+function explode(o,col,n){for(let i=0;i<n;i++){let a=R()*7,s=R()*260;fx.push({x:o.x,y:o.y,u:s*cos(a),v:s*sin(a),life:.14+R()*.44,col})}}
+function bomb(p){if(!p||!p.bombs||!p.hp||blast>0)return;p.bombs--;blast=.65;shake=9;p.inv=Math.max(p.inv,1.4);bolts=bolts.filter(b=>!b.bad);for(let f of foes)if(f.y>0)damage(f,22);tone(330,.65,.16,26)}
+function damage(f,h){if(f.hp<=0)return;f.hp-=h;f.hit=.07
+ if(f.hp>0)return
+ streak=timer>0?Math.min(8,streak+1):1;timer=2.5;score+=[0,100,240,2500][f.kind]*streak
+ explode(f,f.kind===2?pink:gold,f.kind===3?140:23);tone(f.kind===3?180:280,f.kind===3?.85:.24,.07,28);shake=f.kind===3?13:3
+ if(f===chief){chief=null;wave=0;sector++;delay=3;bolts=bolts.filter(b=>!b.bad);for(let p of pilots){p.hp=Math.min(4,p.hp+1);p.bombs=Math.min(4,p.bombs+1);p.inv=3}}
+ else if(R()<.24||!drops.length&&streak===3)drops.push({x:f.x,y:f.y,kind:R()<.72?'P':'B'})
+}
+function spawn(){
+ wave++;let boss=wave===5
+ for(let i=0;i<(boss?1:7);i++){
+ let kind=boss?3:(i+wave)%4===0?2:1, hp=(boss?150:kind===2?6:3)*(1+(sector-1)*.18)*(pilots.length===2?1.55:1)
+ let f={x:boss?320:68+84*i,y:boss?-100:-40-45*Math.abs(3-i),kind,hp,max:hp,hit:0,age:0,cd:1.4+i*.18,phase:i+wave,r:boss?82:kind===1?21:29}
+ foes.push(f);if(boss)chief=f}
+ delay=boss?999:5.4
+}
+function shot(o,a,s,bad,col,d=1){bolts.push({x:o.x,y:o.y+(bad?13:-19),u:s*cos(a),v:s*sin(a),bad,col,d})}
+function update(dt){
+ if(ships.length<4)return
+ t+=dt;blast-=dt;timer-=dt;shake=Math.max(0,shake-dt*32)
+ if((delay-=dt)<=0&&(wave!==4||!foes.length))spawn()
+ for(let p of pilots){if(!p.hp)continue
+ let k=s=>!!keys[s],arr=p.i||pilots.length===1
+ let dx=(arr&&k('ArrowRight')||!p.i&&k('KeyD'))-(arr&&k('ArrowLeft')||!p.i&&k('KeyA')),dy=(arr&&k('ArrowDown')||!p.i&&k('KeyS'))-(arr&&k('ArrowUp')||!p.i&&k('KeyW'))
+ if(!p.i&&drag){dx=drag[0]-p.x;dy=drag[1]-p.y}
+ let s=Math.min(1,dt*365/Math.max(.01,hypot(dx,dy)));if(!drag||p.i)s=365*dt/Math.max(1,hypot(dx,dy))
+ p.x=cl(p.x+dx*s,25,615);p.y=cl(p.y+dy*s,280,759);p.inv-=dt
+ if((p.cd-=dt)<=0){p.cd=.115;let n=p.power;for(let j=0;j<n;j++)shot(p,-PI/2+(j-(n-1)/2)*.115,690,false,p.i?pink:blue);if(!p.i)tone(750,.06,.017,250)}
+ }
+ for(let f of foes){
+ if(f.hp<=0)continue;f.age+=dt;f.hit-=dt;let boss=f===chief
+ if(boss){f.y=Math.min(132,f.y+dt*105);f.x=320+195*sin(f.age*1.13)}
+ else{f.x+=dt*68*sin(f.age*2.4+f.phase);f.y+=dt*(f.kind===1?119:83)*Math.min(1.6,1+.08*(sector-1))}
+ if((f.cd-=dt)<=0&&f.y>32&&f.y<670){
+ let living=pilots.filter(p=>p.hp),target=living[Math.floor(R()*living.length)],a=atan2(target.y-f.y,target.x-f.x),speed=Math.min(340,151+sector*15)
+ if(boss){let rage=f.hp<f.max*.45;f.cd=rage?.59:.86;for(let j=0;j<14;j++)shot(f,f.age*.9+j*PI/7,speed*.84,true,pink);if(rage)shot(f,a,speed*1.3,true,gold)}
+ else{f.cd=f.kind===1?2.5:1.9;for(let j=1-f.kind;j<f.kind;j++)shot(f,a+j*.26,speed,true,gold)}
+ }}
+ function hurt(p){if(p.inv>0||!p.hp)return;p.hp--;p.inv=2.6;p.power=Math.max(1,p.power-1);explode(p,blue,40);shake=9;tone(160,.4,.14,22)}
+ for(let p of pilots)for(let f of foes)if(f.hp>0&&hypot(p.x-f.x,p.y-f.y)<f.r+9)hurt(p)
+ bolts=bolts.filter(b=>{b.x+=b.u*dt;b.y+=b.v*dt;if(b.y< -15||b.y>810||b.x<0||b.x>640)return false
+ if(b.bad){for(let p of pilots)if(p.hp&&hypot(p.x-b.x,p.y-b.y)<14){hurt(p);return false}}
+ else for(let f of foes)if(f.hp>0&&hypot(f.x-b.x,f.y-b.y)<f.r+3){damage(f,b.d);explode(b,b.col,3);return false}
+ return true})
+ if(!chief&&wave===0)bolts=bolts.filter(b=>!b.bad)
+ foes=foes.filter(f=>f.hp>0&&f.y<850)
+ drops=drops.filter(o=>{o.y+=dt*127;for(let p of pilots)if(p.hp&&hypot(o.x-p.x,o.y-p.y)<44){if(o.kind==='P')p.power=Math.min(5,p.power+1);else p.bombs=Math.min(5,p.bombs+1);score+=150;tone(500,.25,.08,1500);return false}return o.y<830})
+ fx=fx.filter(o=>{o.x+=dt*o.u;o.y+=dt*o.v;return(o.life-=dt)>0})
+ if(pilots.every(p=>!p.hp))stop('dead')
+}
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+function label(s,x,y,col='white',size=16,align='center'){g.fillStyle=col;g.textAlign=align;g.font='900 '+size+'px monospace';g.fillText(s,x,y)}
+function disc(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill()}
+function sprite(i,x,y,w){if(ships[i])g.drawImage(ships[i],x-w/2,y-w/2,w,w)}
+function draw(){
+ rect(0,0,1000,800,'#09051d')
+ for(let j of [0,1]){let x=90+820*j,col=j?pink:blue
+ rect(x+82-168*j,0,3,800,col)
+ for(let i=0;i<12;i++)rect(x-68+i*12,79,8,5,i%2?col:'#351b55')
+ label(j?'OUTLAWS':'GALAXY',x,130,col,27)
+ label(j?'HI SCORE':'SCORE',x,190);label(String(j?Math.max(high,score):score).padStart(8,'0'),x,222,gold,22)
+ let p=pilots[j]
+ if(p){label('P'+(j+1),x,315,col,22);g.save();if(j)g.filter='hue-rotate(120deg)';sprite(0,x,385,126);g.restore()
+ label(p.hp?'HULL  '+p.hp:'DOWN',x,486,col,20);label('GUN   '+p.power,x,530);label('BOMB  '+p.bombs,x,570,gold);label(j?'ARROWS':'WASD',x,692,col);label(j?'M  BOMB':'SPACE  BOMB',x,721)}
+ else{sprite(2,x,385,118);label('POWER UP',x,505,blue);label('CATCH P',x,531);label('NOVA BOMB',x,590,gold);label('CATCH B',x,616)}
+ }
+ g.save();g.translate(180,0);g.beginPath();g.rect(0,0,640,800);g.clip()
+ if(sky.naturalWidth)g.drawImage(sky,0,-80+70*sin(t*.08),640,960)
+ for(let i=1;i<120;i++)rect(i*373%640,(i*157+t*(22+i%5*30))%800,1+i%2,1+i%4,i%2?'#ffffffaa':'#74bcff96')
+ g.translate((R()-.5)*shake,(R()-.5)*shake)
+ for(let f of foes){g.save();if(f.hit>0)g.filter='brightness(2.1)';sprite(f.kind,f.x,f.y,[0,83,85,218][f.kind]);g.restore()}
+ for(let p of pilots)if(p.hp){
+ let col=p.i?pink:blue
+ g.save();if(p.inv>0)g.globalAlpha=.72+.27*sin(t*30)
+ g.shadowColor=col;g.shadowBlur=14;rect(p.x-3,p.y+16,6,22+8*sin(t*55),col)
+ if(p.i)g.filter='hue-rotate(120deg)';sprite(0,p.x,p.y,92);g.restore()
+ disc(p.x,p.y,4,col);if(p.inv>0){g.strokeStyle=col;g.beginPath();g.arc(p.x,p.y,36,0,7);g.stroke()}
+ if(pilots.length===2)label('P'+(p.i+1),p.x,p.y+38,col,12)
+ }
+ for(let b of bolts){if(b.bad){disc(b.x,b.y,11,b.col+'55');disc(b.x,b.y,6,b.col);disc(b.x,b.y,3,'white')}
+ else{rect(b.x-4,b.y,8,23,b.col+'55');rect(b.x-2,b.y,4,17,b.col);rect(b.x-1,b.y,2,11,'white')}}
+ for(let o of drops){let col=o.kind==='P'?blue:gold;disc(o.x,o.y,19+sin(t*7)*2,col);disc(o.x,o.y,15,'#120734');label(o.kind,o.x,o.y+7,col,21)}
+ for(let o of fx){g.globalAlpha=Math.min(1,o.life*4);rect(o.x,o.y,4,4,o.col)}g.globalAlpha=1
+ if(blast>0){g.strokeStyle=blue;g.lineWidth=10;g.beginPath();g.arc(320,600,1100*(.65-blast),0,7);g.stroke();g.globalAlpha=blast*.4;rect(0,0,640,800,blue);g.globalAlpha=1}
+ g.restore();rect(180,0,640,44,'#08031dea')
+ label('S'+sector+' / '+(chief?'DREADNOUGHT':'WAVE '+Math.max(1,wave)),197,27,blue,16,'left')
+ label(score,500,28,gold,20)
+ label(timer>0&&streak>1?'CHAIN ×'+streak:'HP '+pilots[0].hp+'  B '+pilots[0].bombs,800,27,pink,16,'right')
+ if(chief)rect(180,44,640*chief.hp/chief.max,6,pink)
+ if(!wave||delay>4.4&&wave<5)label(!wave&&sector>1?'SECTOR CLEAR  +1 HULL':'SECTOR 0'+sector+'  /  WAVE '+Math.max(1,wave),500,270,blue,26)
+ if(chief&&chief.age<1.6)label('WARNING   //   DREADNOUGHT',500,330,pink,28)
+}
+let last=0
+function loop(ms){let d=Math.min(.08,(ms-last)/1000);last=ms;if(mode==='play'){while(d>0&&mode==='play'){let h=Math.min(d,.016);update(h);d-=h}draw()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop)
+</script></html>
