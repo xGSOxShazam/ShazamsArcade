@@ -7,7 +7,47 @@ function tone(hz,delay=0){
  let osc=ac.createOscillator(),vol=ac.createGain(),s=ac.currentTime+delay
  osc.type='square';osc.frequency.value=hz;osc.connect(vol).connect(ac.destination);vol.gain.setValueAtTime(.032,s);vol.gain.exponentialRampToValueAtTime(.0001,s+.19);osc.start(s);osc.stop(s+.2)
 }
-sound.onclick=()=>{enabled=!enabled;sound.textContent=enabled?'Sound on':'Muted';tone(880)}
+// One continuous floor mix. Fade behind cabinets without restarting the track.
+const jukebox=document.createElement('button')
+jukebox.title='Arcade music • Neon After Hours'
+sound.before(jukebox)
+const compact=document.createElement('style');compact.textContent='@media(max-width:520px){#hint{display:none}footer button,footer a{white-space:nowrap;padding:7px 5px}}';document.head.append(compact)
+let musicOn=true,channel,loading=false,track
+try{musicOn=localStorage.arcadeMusic!=='off'}catch{}
+function mix(){
+ jukebox.textContent=musicOn?'Music on':'Music off'
+ jukebox.setAttribute('aria-pressed',String(musicOn))
+ jukebox.style.color=musicOn&&enabled?'#65ffde':'#d2c1f0'
+ if(!channel)return
+ let active=enabled&&musicOn&&!machine.open&&!document.hidden
+ channel.gain.setTargetAtTime(active?.38:0,ac.currentTime,active?.28:.065)
+}
+async function wake(){
+ if(!window.AudioContext||!enabled||!musicOn||machine.open||document.hidden)return
+ ac??=new AudioContext()
+ if(ac.state!=='running')ac.resume().catch(()=>{})
+ if(loading||track)return
+ loading=true
+ try{
+  const response=await fetch('afterhours.mp3')
+  if(!response.ok)throw Error('Soundtrack unavailable')
+  const buffer=await ac.decodeAudioData(await response.arrayBuffer())
+  channel=ac.createGain();channel.gain.value=0;channel.connect(ac.destination)
+  track=ac.createBufferSource();track.buffer=buffer;track.loop=true
+  track.connect(channel);track.start();mix()
+ }catch{track=null;jukebox.textContent='Retry music'}
+ finally{loading=false}
+}
+jukebox.onclick=()=>{
+ if(jukebox.textContent!=='Retry music')musicOn=!musicOn
+ try{localStorage.arcadeMusic=musicOn?'on':'off'}catch{}
+ jukebox.blur();mix();wake()
+}
+for(let event of ['pointerdown','keydown','touchend'])window.addEventListener(event,wake,{passive:true})
+document.addEventListener('visibilitychange',()=>{mix();wake()})
+window.addEventListener('pageshow',()=>{mix();wake()})
+mix()
+sound.onclick=()=>{enabled=!enabled;sound.textContent=enabled?'Sound on':'Muted';mix();wake();tone(880)}
 const hero=new Image(),frames=[]
 hero.onload=()=>{
  const w=Math.floor(hero.width/3),h=Math.floor(hero.height/3)
@@ -45,13 +85,13 @@ function launch(){
  if(near<0||machine.open)return
  keys={};target=null;[440,659,880].forEach((n,i)=>tone(n,i*.065))
  title.textContent=near===4?'Emberfall':near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
- machine.showModal();screenGame.src=near===4?'Emberfall.html':near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
+ machine.showModal();mix();screenGame.src=near===4?'Emberfall.html':near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
  try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src').split('?')[0]]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
 }
 screenGame.onload=()=>{if(machine.open)screenGame.focus()}
 exitGame.onclick=()=>machine.close()
 machine.oncancel=e=>e.preventDefault()
-machine.onclose=()=>{screenGame.src='about:blank';exitGame.blur();play.blur();tone(294)}
+machine.onclose=()=>{mix();wake();screenGame.src='about:blank';exitGame.blur();play.blur();tone(294)}
 full.onclick=()=>screenGame.requestFullscreen()
 play.onclick=launch
 window.onkeydown=e=>{
