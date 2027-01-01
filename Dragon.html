@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Dragonheart • Mrs. Shazam's Pinball</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#020b0e;color:#fff2ce;font:15px Georgia,serif;overflow:hidden;touch-action:none;user-select:none}
-body:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#00101488,#001315,#0007),url(dragon.jpg) center/cover;filter:blur(5px) brightness(.46)}
+body:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#00101488,#001315,#0007),url(dragon.jpg?v=97) center/cover;filter:blur(5px) brightness(.46)}
 #cab{position:relative;display:flex;height:100dvh;align-items:center;justify-content:center;gap:3vw}
 canvas{width:min(60.87dvh,100vw);height:auto;box-shadow:0 0 48px #000;border-radius:14px;touch-action:none}
 aside{width:min(22vw,300px)}h2{font-size:clamp(21px,2.45vw,42px);letter-spacing:-1px;color:#ffcf76;margin:10px 0}
@@ -10,22 +10,33 @@ output{font:bold clamp(20px,2.8vw,46px) monospace;color:#ffb04b;text-shadow:0 0 
 p{line-height:1.55;color:#e4dfc9}aside p{font-size:clamp(13px,1.12vw,18px)}
 button{background:#071a1aeb;color:#ffda91;border:1px solid #b1854e;padding:13px;cursor:pointer;margin:4px 2px}
 button:hover,button:active{color:white;border-color:white}#start{background:linear-gradient(#ffe7a6,#e49b38);color:#311709;padding:17px 30px;box-shadow:0 0 25px #ff7a0040}
-#intro{position:absolute;inset:0;background:linear-gradient(90deg,#001114ed,transparent 90%),url(dragon.jpg) 65% center/cover;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6vw}
+#intro{position:absolute;inset:0;background:linear-gradient(90deg,#001114ed,transparent 90%),url(dragon.jpg?v=97) 65% center/cover;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6vw}
 #intro[hidden]{display:none}h1{font: bold min(8.6vw,16vh)/1 Georgia;letter-spacing:-.07em;margin:3vh 0 0;background:linear-gradient(#fffcdb 20%,#efb45d 60%,#b86b22);color:transparent;background-clip:text;filter:drop-shadow(0 6px 4px #000)}
 #ded{color:#ffdfa3;font:italic clamp(19px,2.1vw,36px) Georgia;margin:1vh 0 3vh}#story{font:clamp(14px,1.3vw,19px)/1.65 Georgia;max-width:490px;text-shadow:1px 1px 4px black}
 #tools{position:absolute;right:12px;top:10px;display:flex}#touch{display:none}#note{font:bold 15px/1.5 monospace;min-height:50px;color:#ffcc78}
 @media(max-aspect-ratio:11/10){aside{display:none}canvas{width:min(100vw,52dvh)}#touch{display:flex;position:absolute;bottom:0;left:0;right:0;justify-content:center}#touch button{width:30vw;height:6vh;padding:2px}#tools{top:1px;right:4px}#tools button{padding:8px;font-size:10px}#intro{background-position:70% center;justify-content:flex-end;padding-bottom:12vh}h1{font-size:13vw}#intro p{background:#001314b8;padding:8px}#cab{padding-bottom:1vh}}
 @media(max-height:560px){aside p{font-size:11px}label{margin:6px 0}#story{margin:2px 0}#intro{padding:4vw}}
+
+body,aside p,#story,#ded,h2{font-family:monospace}body{background:#080421}body:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#03021a22 3px 4px)}
+body:before{filter:brightness(.34);background-image:linear-gradient(#14042855,#19033588),url(dragon.jpg?v=97)}
+canvas{border-radius:0;box-shadow:0 0 0 3px #ff9e39,0 0 0 6px #691857,0 0 40px #441a99}
+h1{background:none;color:#ffdc44;font:italic 1000 min(7.4vw,15vh)/1 Arial;letter-spacing:-.075em;text-shadow:0 4px #ff6829,0 8px #ad134c,0 12px #240731;margin-bottom:16px}
+h2{font-weight:900;color:#ffcf3d;text-transform:uppercase;text-shadow:0 3px #d62f64}
+#ded{font-weight:bold;color:#fff1b2;text-shadow:2px 2px #6c1881}
+#intro{background-image:linear-gradient(90deg,#090522e6,transparent 88%),url(dragon.jpg?v=97);image-rendering:pixelated}
+#story{font-weight:bold;color:#fff;line-height:1.8}button,#start{background:#1b1047;border:2px solid #ff58aa;color:#ffedb0;box-shadow:0 4px #711475}#start{background:#ffb829;color:#210835;border-color:#fff289;font-size:16px}
+label,small{color:#5cffee}output,#note{color:#ff9421}output{display:block;background:radial-gradient(#ffb233 1px,transparent 1.5px) 0 0/3px 3px;background-clip:text;color:transparent;filter:drop-shadow(0 0 4px #ff4400)}
+@media(max-width:740px){h1{font-size:12vw}#story{font-size:12px}}
 </style>
 <div id=cab><aside><small>Shazam's Arcade</small><h2>Dragonheart</h2><i>For Mrs. Shazam</i><label>Score</label><output id=points></output><label>High score</label><b id=best></b><label>Dragon eggs</label><div id=eggs></div><label>Table status</label><div id=note></div></aside>
 <canvas id=c width=1120 height=1840></canvas>
 <aside><small>Awaken the dragon</small><p>Strike all three glowing eggs to release two more balls. Score double during Dragonfire.</p><p>Light all four gold runes to raise your multiplier, up to 5×.</p><label>Flippers</label>A / D &nbsp; or &nbsp; ← / →<label>Plunger</label>Hold Space, then release<label>Nudge</label>Shift &nbsp; · &nbsp; Three quick hits tilt<label>Pause</label>Esc</aside>
 <div id=touch><button id=lf>LEFT</button><button id=pull>LAUNCH</button><button id=rf>RIGHT</button></div></div>
-<section id=intro><small>Shazam's Arcade &nbsp; ✦ &nbsp; Pinball</small><h1>Dragonheart</h1><div id=ded>For Mrs. Shazam, with love.</div><p id=story></p><button id=start>Play pinball</button></section><div id=tools><button id=pause>Pause</button><button id=music>Music on</button><button id=effects>FX on</button></div>
+<section id=intro><small>SHAZAM'S ARCADE &nbsp; // &nbsp; PINBALL '97</small><h1>DRAGONHEART</h1><div id=ded>For Mrs. Shazam, with love.</div><p id=story></p><button id=start>1P • Press Start</button></section><div id=tools><button id=pause>Pause</button><button id=music>Music on</button><button id=effects>FX on</button></div>
 <script>
-const g=c.getContext('2d'),art=new Image,theme=new Audio('quest.mp3'),roar=new Audio('roar.mp3')
-art.src='scales.jpg';theme.loop=true;theme.volume=.23;roar.volume=.66
-const {sin,cos,PI,hypot,abs,min,max}=Math,cl=(v,a,b)=>max(a,min(b,v)),R=Math.random,amber='#ffbf53',aqua='#55ffda'
+const g=c.getContext('2d'),art=new Image,theme=new Audio('quest.mp3?v=97'),roar=new Audio('roar.mp3')
+art.src='scales.jpg?v=97';theme.loop=true;theme.volume=.23;roar.volume=.66
+const {sin,cos,PI,hypot,abs,min,max}=Math,cl=(v,a,b)=>max(a,min(b,v)),R=Math.random,amber='#ffad23',aqua='#31ffdc'
 let ac,bus,hiss,roll,filter,fx=true,bgm=true
 function audio(){
  if(ac){ac.resume();return}
@@ -36,7 +47,7 @@ function audio(){
 function voice(f,to,len,amp,x,noise=false,delay=0){
  if(!fx||!ac)return
  let s=noise?ac.createBufferSource():ac.createOscillator(),b=ac.createBiquadFilter(),a=ac.createGain(),pan=ac.createStereoPanner(),t=ac.currentTime+delay
- if(noise){s.buffer=hiss;b.type='bandpass';b.Q.value=.75}else b.frequency.value=13000
+ if(noise){s.buffer=hiss;b.type='bandpass';b.Q.value=.75}else {b.frequency.value=9000;if(f>450)s.type='triangle'}
  let q=noise?b.frequency:s.frequency;q.setValueAtTime(f,t);q.exponentialRampToValueAtTime(to,t+len)
  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(amp,t+.0018);a.gain.exponentialRampToValueAtTime(.0001,t+len)
  pan.pan.value=cl((x-270)/340,-.8,.8);s.connect(b).connect(a).connect(pan).connect(bus);s.start(t);s.stop(t+len)
@@ -45,7 +56,7 @@ function knock(x,k=1){voice(3800,580,.064,.62*k,x,true);voice(178,56,.105,.42*k,
 function chime(x,f){voice(f,f*.996,.61,.21,x);voice(f*2.57,f*2.56,.23,.06,x);voice(f*1.5,f*1.5,.35,.08,x,false,.017)}
 let mode='title',balls=[],score=0,record=0,round=1,mult=1,clock=0,saved=0,heat=0,tilt=0,fire=0,shake=0,charge=0,holding=false,delay=0,keys={},sparks=[],labels=[],statusText='',until=0,armed=false
 try{record=+localStorage.dragonHigh||0}catch{}
-const storyText='Three enchanted eggs hold a sleeping dragon. Hit each one to unleash Dragonfire multiball.<br>Hold Space to launch. Use A and D to flip.'
+const storyText='HIT ALL 3 EGGS FOR DRAGONFIRE MULTIBALL!<br>Hold Space to launch. Use A and D to flip.'
 story.innerHTML=storyText
 const walls=[],posts=[],bump=[[161,252],[355,252],[258,359]].map(([x,y],i)=>({x,y,i,lit:false,hit:0,cd:0})),runes=[],flips=[1,-1].map(s=>({x:259-120*s,y:786,s,a:.49,w:0}))
 function rail(x,y,u,v,r=5,k='rail'){walls.push({x,y,u,v,r,k,hit:0})}
@@ -111,7 +122,7 @@ function egg(f,b){
  if(f.cd>clock)return
  f.cd=clock+.11;f.hit=.23;shake=2.5
  let col=[aqua,amber,'#ffa1ea'][f.i]
- knock(f.x,1.18);chime(f.x,[523,659,784][f.i]);burst(f.x,f.y,col,23);award(f.lit?250:500,f.x,f.y-32,col)
+ voice(1350,390,.09,.15,f.x);knock(f.x,1.18);chime(f.x,[523,659,784][f.i]);burst(f.x,f.y,col,23);award(f.lit?250:500,f.x,f.y-32,col)
  if(fire>0||balls.length>1)return
  f.lit=true
  if(bump.every(e=>e.lit)){
@@ -192,23 +203,23 @@ function light(x,y,r,c){let m=g.createRadialGradient(x,y,0,x,y,r);m.addColorStop
 function text(s,x,y,size=14,color='#fff0b4',font='monospace'){g.font='bold '+size+'px '+font;g.textAlign='center';g.fillStyle=color;g.fillText(s,x,y)}
 const brass=['#41250d','#ffdf93','#a76625','#572705','#fbb954'],chrome=['#395365','#fffde0','#73868d','#101421','#c3d8d9']
 function base(){
- g.fillStyle='#061316';g.fillRect(0,0,560,920)
+ g.fillStyle='#080521';g.fillRect(0,0,560,920)
  g.save();g.beginPath();g.moveTo(13,205);g.ellipse(280,205,267,191,0,PI,2*PI);g.lineTo(547,910);g.lineTo(13,910);g.clip()
- g.drawImage(art,0,0,560,920);g.fillStyle='#02111c48';g.fillRect(0,0,560,920)
+ g.imageSmoothingEnabled=false;g.drawImage(art,0,0,560,920);g.fillStyle='#0703215c';g.fillRect(0,0,560,920)
  g.fillStyle='#07161aeb';g.fillRect(505,209,46,710)
  for(let y=240;y<780;y+=28){line(514,y,524,y-7,2,'#957049');line(524,y-7,535,y,2,'#957049')}
  for(let s of [1,-1]){
  g.save();g.translate(s===1?0:518,0);g.scale(s,1)
  for(let pts of [[[91,598],[101,682],[167,725]],[[13,384],[73,438],[13,480]],[[13,515],[48,548],[13,572]],[[13,680],[31,744],[139,786],[171,920],[0,920]]]){
- g.beginPath();for(let [x,y] of pts)g.lineTo(x,y);g.closePath();g.fillStyle='#08292cee';g.fill();g.strokeStyle='#a57641';g.lineWidth=2;g.stroke()}
+ g.beginPath();for(let [x,y] of pts)g.lineTo(x,y);g.closePath();g.fillStyle='#231052ee';g.fill();g.strokeStyle='#a57641';g.lineWidth=2;g.stroke()}
  for(let i=0;i<4;i++){let x=107+i*10,y=649+i*17;disk(x,y,6,'#543a14');disk(x,y,4,amber)}
  g.restore()}
- for(let f of walls){let {x,y,u,v,r,k}=f;line(x,y+5,u,v+5,r*2+6,'#04070a');line(x,y,u,v,2*r+3,'#412d17');line(x,y,u,v,2*r,k==='sling'?aqua:k==='target'?amber:'#b78a51');line(x,y-1,u,v-1,r,'#fff6cb');line(x,y+3,u,v+3,2,'#49260d')}
- for(let [w,col,y] of [[14,"#49260d",206],[10,"#b78a51",205],[4,"#fff6cb",203]]){g.beginPath();g.ellipse(280,y,267,191,0,PI,2*PI);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+ for(let f of walls){let {x,y,u,v,r,k}=f;line(x,y+5,u,v+5,r*2+6,'#04070a');line(x,y,u,v,2*r+3,'#412d17');line(x,y,u,v,2*r,k==='sling'?aqua:k==='target'?amber:'#8877ce');line(x,y-1,u,v-1,r,'#fff6cb');line(x,y+3,u,v+3,2,'#49260d')}
+ for(let [w,col,y] of [[14,"#49260d",206],[10,"#8877ce",205],[4,"#fff6cb",203]]){g.beginPath();g.ellipse(280,y,267,191,0,PI,2*PI);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
  for(let i=0;i<=30;i++){let a=PI*i/30;disk(280+243*cos(a),204-167*sin(a),4,'#543f23')}
  for(let p of posts){metal(p.x,p.y,11,brass);disk(p.x,p.y,8,'#142f33');metal(p.x,p.y,6,chrome);line(p.x-2,p.y+2,p.x+2,p.y-2,1.5,'#222')}
  g.restore()
- for(let x of [4,556]){line(x,8,x,910,6,'#63411d');line(x,8,x,910,2,'#efc685')}
+ for(let x of [4,556]){line(x,8,x,910,6,'#63411d');line(x,8,x,910,2,'#fa55bd')}
 }
 function render(dt){
  if(!art.naturalWidth)return
@@ -220,7 +231,7 @@ function render(dt){
  disk(x,y,3,color);if(on)light(x,y,15,color+'ba')}
  for(let f of walls)if(f.hit>0){f.hit-=dt;line(f.x,f.y,f.u,f.v,8,'white');light((f.x+f.u)/2,(f.y+f.v)/2,87,'#ffca6399')}
  for(let f of bump){
- let {x,y}=f,col=[aqua,amber,'#ff91dd'][f.i],a=max(0,f.hit);f.hit-=dt
+ let {x,y}=f,col=[aqua,amber,'#ff49b1'][f.i],a=max(0,f.hit);f.hit-=dt
  g.save();g.translate(x,y);let s=1-a*.34;g.scale(s,s)
  disk(0,6,43,'#000a');metal(0,0,42,brass);disk(0,0,38,'#0a131d');disk(0,0,35,col);metal(0,0,32,chrome);disk(0,0,28,'#031720')
  for(let j=0;j<12;j++){let u=PI*j/6;disk(38*cos(u),38*sin(u),1.9,'#fff7bc')}
@@ -235,7 +246,7 @@ function render(dt){
  if(fire>0){light(258,444,196,'#ff4b0c65');text('DRAGONFIRE  '+Math.ceil(fire),259,561,18,amber)}
  for(let a of flips){
  g.save();g.translate(a.x,a.y);g.scale(a.s,1);g.rotate(a.a)
- line(0,5,98,5,26,'#000b');line(0,0,98,0,23,'#ffbd5f');line(0,0,98,0,18,'#813413');line(0,-1,97,-1,14,'#ffedac');line(0,-1,92,-1,8,'#127977');line(14,-3,89,-3,2,aqua);metal(0,0,13,brass);metal(0,0,7,chrome);g.restore()}
+ line(0,5,98,5,26,'#000b');line(0,0,98,0,23,'#ffbd5f');line(0,0,98,0,18,'#813413');line(0,-1,97,-1,14,'#fffce2');line(0,-1,92,-1,8,'#d91973');line(14,-3,89,-3,2,aqua);metal(0,0,13,brass);metal(0,0,7,chrome);g.restore()}
  let py=armed?balls[0].y+14:828
  for(let i=0;i<9;i++)line(515,py+i*(893-py)/9,536,py+(i+1)*(893-py)/9,3,'#abbabc')
  line(514,py,538,py,8,amber);if(armed){line(526,794,526,794-410*charge,7,aqua);light(526,py,38,'#ffd56799')}
@@ -249,7 +260,8 @@ function render(dt){
  labels=labels.filter(p=>{p.life-=dt;p.y-=dt*65;text(p.s,p.x+1,p.y+1,18,'black');text(p.s,p.x,p.y,18,p.col);return p.life>0})
  g.restore()
  let msg=clock<until?statusText:clock<saved?'SAVE '+Math.ceil(saved-clock)+'s':fire>0?'DRAGONFIRE':'DRAGONHEART'
- g.fillStyle='#051216';g.fillRect(12,871,486,43);text('BALL '+round+' / 3',74,898,15,aqua);text(msg,248,898,14,amber);text(score.toLocaleString(),427,898,19,'#fff')
+ g.fillStyle='#170716';g.fillRect(12,871,486,43);text('BALL '+round+' / 3',74,898,15,aqua);text(msg,248,898,14,amber);text(String(score).padStart(7,'0'),427,898,19,'#ffb327')
+ g.fillStyle='#11051c66';for(let j=872;j<914;j+=3)g.fillRect(12,j,486,.8)
  points.textContent=score.toLocaleString();best.textContent=record.toLocaleString();eggs.textContent=bump.map(b=>b.lit?'◆':'◇').join('   ');note.textContent=msg
 }
 let last=0,acc=0

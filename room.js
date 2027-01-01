@@ -1,5 +1,5 @@
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),room=new Image
-room.src='room.webp';const dragon=new Image();dragon.src='scales.jpg'
+room.src='room.webp';const dragon=new Image();dragon.src='scales.jpg?v=97'
 let ac,enabled=true
 function tone(hz,delay=0){
  if(!enabled||!window.AudioContext)return
@@ -39,14 +39,14 @@ function avatar(x,y,walk,t){
  g.drawImage(img,l,b,w,h,-width/2,-height,width,height)
  g.restore()
 }
-const names=['Dragon','Galaxy','Midnight','Ballistics'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45'],centers=[547,686,819,956]
+const names=['Dragonheart','Galaxy','Midnight','Ballistics'],colors=['#ffba42','#4befff','#ff62ee','#a6ff45'],centers=[547,686,819,956]
 let x=750,y=872,facing=0,back=true,target=null,keys={},near=-1,last=0
 function launch(){
  if(near<0||machine.open)return
  keys={};target=null;[440,659,880].forEach((n,i)=>tone(n,i*.065))
  title.textContent=near===0?"Dragonheart • For Mrs. Shazam":near===1?"Galaxy Outlaws":near===2?'Midnight Overdrive':'Gate Zero: '+names[near]
  machine.showModal();screenGame.src=near===0?"Dragon.html":near===1?"Galaxy.html":near===2?'Midnight.html':'GateZero_Ballistics.html'
- try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src')]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
+ try{let data=JSON.parse(localStorage.arcRecent||'{}');data[screenGame.getAttribute('src').split('?')[0]]=Date.now();localStorage.arcRecent=JSON.stringify(data)}catch{}
 }
 screenGame.onload=()=>{if(machine.open)screenGame.focus()}
 exitGame.onclick=()=>machine.close()
@@ -63,13 +63,14 @@ window.onkeyup=e=>delete keys[e.code]
 window.onblur=()=>keys={}
 canvas.onpointerdown=e=>{
  let b=canvas.getBoundingClientRect(),u=1500*(e.clientX-b.left)/b.width,v=1000*(e.clientY-b.top)/b.height
- let i=centers.findIndex(c=>Math.abs(c-u)<66)
+ if(u>=1125&&u<1325&&v>=210&&v<=479){if(near===0)launch();else target=[1100,523];return}
+ let i=centers.findIndex((c,n)=>n>0&&Math.abs(c-u)<66)
  if(v<505&&i>=0&&names[i]){if(i===near)launch();else target=[centers[i],551]}
  else {let yy=clamp(v,522,969);target=[clamp(u,edge(yy),1500-edge(yy)),yy]}
 }
 const clamp=(n,l,h)=>Math.min(h,Math.max(l,n))
 const scale=y=>.69+(y-522)*.00112
-const edge=y=>y<650?440:440-(y-650)*.69
+const edge=y=>y<585?380+(y-522)*.96:y<650?440:440-(y-650)*.69
 function draw(ms){
  let dt=Math.min(.1,(ms-last)*.001),t=ms*.001;last=ms;requestAnimationFrame(draw)
  if(machine.open||!room.naturalWidth)return
@@ -83,13 +84,22 @@ function draw(ms){
  if(target&&Math.hypot(x-target[0],y-target[1])<1){target=null;if(y<615)pose=6}
  }
  let step=Math.hypot(x-ox,y-oy);stride+=step/scale(y)
- let i=centers.findIndex((c,n)=>names[n]&&Math.abs(c-x)<67&&y<622)
+ let i=x>=1030&&y<586?0:centers.findIndex((c,n)=>n>0&&Math.abs(c-x)<67&&y<622)
  if(i!==near){
  near=i;play.hidden=i<0
- if(i>=0){tone(523);play.textContent='[E] PLAY '+names[i].toUpperCase();play.style.left=centers[i]/15+'%';play.style.top='26%';play.style.setProperty('--h',colors[i])}}
+ if(i>=0){tone(523);play.textContent='[E] PLAY '+names[i].toUpperCase();play.style.left=i===0?'80%':centers[i]/15+'%';play.style.top=i===0?'23%':'26%';play.style.setProperty('--h',colors[i])}}
  g.clearRect(0,0,1500,1000)
- for(let j=0;j<4;j++){
- let c=centers[j];if(j===0&&dragon.naturalWidth){g.drawImage(dragon,c-42,305,85,78)}
+ g.save()
+ if(dragon.naturalWidth){
+ g.drawImage(dragon,0,dragon.height*.27,dragon.width,dragon.height*.57,1208,249,88,67)
+ g.save();g.transform(1,.055,-1.02,1,1223,328);g.drawImage(dragon,0,0,77,46);g.restore()
+ }
+ g.shadowColor='#ffb138';g.shadowBlur=10;g.fillStyle='#100522';g.fillRect(1183,212,137,28)
+ g.textAlign='center';g.font='bold 18px monospace';g.fillStyle='#ffce62';g.fillText('DRAGONHEART',1251,232)
+ g.strokeStyle='#ffe074';g.lineWidth=4;g.beginPath();g.ellipse(1100,517,38+4*Math.sin(t*4),12,0,0,7);g.stroke()
+ g.restore()
+ for(let j=1;j<4;j++){
+ let c=centers[j]
  if(names[j]){g.fillStyle="#110924";g.fillRect(c-47,277,94,23);g.fillStyle=colors[j];g.font="bold 15px monospace";g.textAlign="center";g.fillText(names[j].toUpperCase(),c,294)}
  if(!names[j]){g.fillStyle='#0c062698';g.fillRect(c-56,270,110,222);continue}
  g.fillStyle=colors[j];g.globalAlpha=.2;g.fillRect(c-43,304+((t*48+j*28)%72),86,4);g.globalAlpha=1
