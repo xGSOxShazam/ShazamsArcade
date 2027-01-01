@@ -10,10 +10,10 @@ button{cursor:pointer;background:#1e1234ed;color:#ffdf88;font:inherit;border:.23
 button:hover,button:active{background:#61273a;color:white}button:nth-child(2){color:#7ffcff}
 button img{height:13cqw;width:16cqw;object-fit:contain;display:block;margin:auto auto .8cqw}sub{display:block;font-size:1.35cqw;color:white;margin-top:.4cqw}
 #tips{font-size:1.45cqw;color:#ffd495}#pad{display:none}#pause{position:absolute;right:1%;top:1%;font-size:1.4cqw;padding:.6cqw}
-@media(pointer:coarse){#pad{display:flex;position:fixed;bottom:1%;right:1%;font-size:14px}#pad button{padding:13px}}
+@media(pointer:coarse){#pad{display:flex;position:fixed;bottom:1%;right:1%;font-size:14px}#pad button{padding:2vw 1vw;margin:.25vw;font-size:min(3vw,16px)}}
 </style>
-<main><canvas width=960 height=540></canvas><div id=pad hidden><button id=spell>CAST</button><button id=dash>DASH</button></div><button id=pause hidden>II</button>
-<section id=menu><small>SHAZAM'S ARCADE • 1996</small><h1>EMBERFALL</h1><div id=story>Break the dragon's curse. Choose your champion.</div><div id=choices></div><div id=tips>WASD / Arrows move　 Hold J to attack　 K cast　 Space dash　 Esc pause</div></section></main>
+<main><canvas width=960 height=540></canvas><div id=pad hidden><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button><button data-key="KeyW">JUMP</button><button data-key="Space">DASH</button><button data-key="KeyJ">HIT</button><button data-key="KeyK">FIRE</button><button data-key="KeyL">ZAP</button></div><button id=pause hidden>II</button>
+<section id=menu><small>SHAZAM'S ARCADE • 1996</small><h1>EMBERFALL</h1><div id=story>Break the dragon's curse. Choose your champion.</div><div id=choices></div><div id=tips>A/D run　 W double jump　 S drop　 Space dash　 J attack　 K fire　 L lightning</div></section></main>
 <script>
 const c=document.querySelector('canvas'),g=c.getContext('2d'),bg=new Image,atlas=new Image
 bg.src='keep.jpg';atlas.src='heroes.webp'
@@ -31,22 +31,28 @@ function panel(mode,title,line,buttons){
  for(let [label,fn] of buttons){let b=document.createElement('button');b.innerHTML=label;b.onclick=()=>{if(!ac)ac=new AudioContext();ac.resume();sound(320,950,.23);fn()};choices.append(b)}
 }
 function select(){
- panel('title','EMBERFALL','Break the dragon’s curse. Choose your champion.',[['<img src=knight.webp>1 • KNIGHT<sub>Blade + Sunburst</sub>',()=>start(0)],['<img src=wizard.webp>2 • WIZARD<sub>Bolts + Frost Nova</sub>',()=>start(1)]])
+ panel('title','EMBERFALL','Break the dragon’s curse. Choose your champion.',[['<img src=knight.webp>1 • KNIGHT<sub>Sword + magic</sub>',()=>start(0)],['<img src=wizard.webp>2 • WIZARD<sub>Staff + magic</sub>',()=>start(1)]])
 }
 select()
-if(matchMedia('(pointer:coarse)').matches)tips.textContent='Drag to move and attack • Tap CAST or DASH'
+if(matchMedia('(pointer:coarse)').matches)tips.textContent='Use the touch controls to jump, strike and cast spells'
 function resume(){state='fight';menu.hidden=true;pad.hidden=pause.hidden=false;keys={};target=null}
 function start(k){
  stage=score=coins=0;bursts=[];let max=k?6:9
  p={k,x:480,y:374,hp:max,max,cd:0,cast:0,dash:0,inv:1,face:1,power:1,rate:1,reach:1,roll:0,atk:0}
  next()
 }
+let cam=0,end=0,ledges=[],arcs=[],gems=[]
 function next(){
- enemies=[];shots=[];hazards=[];delay=0;p.x=480;p.y=380;p.inv=1.5;p.cast=p.roll=p.dash=0
- let pack=[[2,2,2,2],[2,3,3,2,3,3],[4,2,2,4,3,3],[2,4,2,3,4,3,2,2],[5,3,3]][stage]
+ enemies=[];shots=[];hazards=[];arcs=[];delay=cam=0
+ Object.assign(p,{x:110,y:465,inv:1.5,cast:0,bolt:0,roll:0,dash:0,vy:0,jumps:2,face:1})
+ let pack=[[2,2,3,2,4],[3,2,3,4,3,3],[4,2,2,4,3,4],[2,4,2,3,4,3,2,2],[3,3,5]][stage]
+ end=stage===4?1490:620+pack.length*245
+ ledges=[]
+ for(let x=300;x<end-260;x+=550)ledges.push([x,350,176],[x+210,246,152])
+ gems=ledges.map(([x,y,w])=>({x:x+w/2,y:y-35}))
  pack.forEach((k,i)=>{
- let hp=[0,0,4,2,5,88][k],x=k===5?480:i%2?873-i*17:80+i*17
- enemies.push({x,y:k===5?214:210+i*97%260,k,hp,max:hp,cd:1+i*.22,hit:0,face:x<480?1:-1,phase:i,wind:0,slow:0})})
+ let hp=[0,0,5,3,6,97][k],x=k===5?end-180:480+i*245
+ enemies.push({x,y:k===3?370:465,k,hp,max:hp,cd:.7+i*.12,hit:0,face:-1,phase:i,wind:0,slow:0})})
  stage++;resume()
 }
 function hold(){if(state==='fight')panel('pause','PAUSED',titles[stage-1],[['Resume',resume],['Choose hero',select]])}
@@ -59,11 +65,10 @@ onkeydown=e=>{
  e.preventDefault();keys[k]=true
 }
 onkeyup=e=>delete keys[e.code]
-function aim(e){let b=c.getBoundingClientRect();target={x:(e.clientX-b.left)*960/b.width,y:(e.clientY-b.top)*540/b.height}}
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);aim(e)}
-c.onpointermove=e=>{if(target)aim(e)}
-c.onlostpointercapture=()=>target=null
-spell.onpointerdown=()=>keys.KeyK=true;dash.onpointerdown=()=>keys.Space=true
+for(let b of pad.children){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true}
+ b.onlostpointercapture=()=>keys[b.dataset.key]=false
+}
 function flash(o,col,r){bursts.push({x:o.x,y:o.y-30,col,r,life:.4})}
 function hit(e,n){
  if(e.hp<=0)return
@@ -89,30 +94,49 @@ function update(dt){
  bursts=bursts.filter(b=>(b.life-=dt)>0)
  if(delay){delay-=dt;if(delay<=0)finish();return}
  for(let k of ['inv','cd','cast','roll','dash','atk'])p[k]-=dt
- let x=!!(keys.ArrowRight||keys.KeyD)-!!(keys.ArrowLeft||keys.KeyA),y=!!(keys.ArrowDown||keys.KeyS)-!!(keys.ArrowUp||keys.KeyW)
- if(target){x=target.x-p.x;y=target.y-p.y;if(hypot(x,y)<6)x=y=0}
- let m=hypot(x,y)||1
- if(keys.Space&&p.dash<=0){p.dx=x/m||(!y?p.face:0);p.dy=y/m;p.roll=.18;p.dash=1.15;p.inv=Math.max(.32,p.inv);sound(550,65,.23)}
+ let dir=!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft)
+ p.bolt-=dt
+ if(dir&&p.roll<=0)p.face=dir
+ if((keys.KeyW||keys.ArrowUp)&&p.jumps>0){
+ p.jumps--;p.vy=-655;sound(190,580,.15);flash(p,ice,22)}
+ keys.KeyW=keys.ArrowUp=false
+ if(keys.Space&&p.dash<=0){p.roll=.16;p.dash=.85;p.inv=Math.max(.31,p.inv);sound(540,55,.19)}
  keys.Space=false
- if(p.roll>0){move(p,p.dx*dt*780,p.dy*dt*780);if(R()<.38)flash(p,ice,19)}
- else move(p,x/m*dt*240,y/m*dt*240)
- p.moving=!!(x||y)
- let foe=enemies.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null)
- if(foe)p.face=foe.x<p.x?-1:1
- if(foe&&p.cd<=0&&(keys.KeyJ||target||dist(p,foe)<(p.k?475:111))){
- p.cd=(p.k?.34:.39)/p.rate;p.atk=.18
- let a=p.angle=atan2(foe.y-p.y,foe.x-p.x)
- if(p.k){fire(p,a,540,ice,false);sound(920,280,.19)}
- else{sound(480,40,.15,.04,'sawtooth');for(let e of enemies)if(dist(p,e)<125&&cos(a-atan2(e.y-p.y,e.x-p.x))>-.36)hit(e,2.4*p.power)}
+ p.moving=!!dir
+ p.x=cl(p.x+(p.roll>0?p.face*860:dir*290)*dt,35,end-35)
+ if(p.roll>0&&R()<.4)flash(p,ice,23)
+ let floor=465
+ for(let [x,y,w] of ledges)if(p.x>x-8&&p.x<x+w+8&&p.y<=y&&!(keys.KeyS||keys.ArrowDown))floor=Math.min(floor,y)
+ p.vy+=1480*dt;p.y=cl(p.y+p.vy*dt,142,floor)
+ if(p.y===floor){p.vy=0;p.jumps=2}
+ if(p.y===142)p.vy=0
+ cam+=(cl(p.x-365,0,end-960)-cam)*(1-Math.exp(-8*dt))
+ gems=gems.filter(o=>{
+ if(hypot(o.x-p.x,o.y-p.y+35)>43)return true
+ score+=250;p.bolt=0;p.cast=0;flash(p,gold,40);sound(770,1540,.25);return false})
+ arcs=arcs.filter(o=>(o.life-=dt)>0)
+ let ahead=enemies.filter(e=>p.face*(e.x-p.x)>-22&&dist(e,p)<545).sort((a,b)=>dist(a,p)-dist(b,p))
+ if(keys.KeyJ&&p.cd<=0){
+ p.cd=(p.k?.32:.36)/p.rate;p.atk=.18;p.swing=true;p.angle=p.face>0?0:PI
+ if(p.k){fire(p,p.angle,605,ice,false);sound(920,280,.19)}
+ else{sound(480,40,.15,.04,'sawtooth');for(let e of ahead)if(dist(p,e)<135)hit(e,3*p.power)}
  }
  if(keys.KeyK&&p.cast<=0){
- p.cast=5/p.rate;flash(p,p.k?ice:gold,240);sound(p.k?370:180,1170,.52,.12);shake=6
- for(let e of enemies)if(dist(p,e)<245){hit(e,(p.k?3:6)*p.power);if(p.k)e.slow=e.k===5?.55:2.7}
- shots=shots.filter(b=>!b.bad||dist(b,p)>250)
+ p.cast=1.55/p.rate;p.atk=.2;p.swing=false;p.angle=p.face>0?0:PI
+ fire(p,p.angle,450,'#ff792c',false);shots.at(-1).flame=true
+ sound(280,34,.42,.08,'sawtooth')
  }
- keys.KeyK=false
+ if(keys.KeyL&&p.bolt<=0){
+ p.bolt=4/p.rate;shake=6;sound(950,50,.32,.08,'sawtooth')
+ let from=p
+ for(let o of ahead.length?ahead.slice(0,4):[{x:p.x+p.face*360,y:p.y}]){
+ arcs.push({x:from.x,y:from.y-45,u:o.x,v:o.y-40,life:.32})
+ if(o.hp){hit(o,5*p.power);o.slow=.85}
+ from=o}
+ }
+ keys.KeyK=keys.KeyL=false
  for(let e of enemies){
- if(e.hp<=0)continue
+ if(e.hp<=0||e.x>cam+1050)continue
  e.hit-=dt;e.slow-=dt
  let d=dist(p,e)||1,a=atan2(p.y-e.y,p.x-e.x),boss=e.k===5,ranged=e.k>=4
  e.face=p.x<e.x?-1:1
@@ -127,14 +151,18 @@ function update(dt){
  if(e.wind>0){
  if((e.wind-=dt)<=0){
  if(ranged){let n=boss?4:1;for(let j=-n;j<=n;j++)fire(e,e.aim+j*(boss?.24:.16),boss?230:175,red,true);sound(215,60,.25)}
- else if(dist(p,e.mark)<59)hurt()
+ else if(dist(p,e.mark)<59&&dist(p,e)<90)hurt()
  }
  continue
  }
  let v=(boss?76:e.k===3?145:85)*dt
- if(d>(boss?165:ranged?265:38))move(e,cos(a)*v,sin(a)*v)
- else if(ranged)move(e,0,v*sin(time*2+e.phase))
- for(let o of enemies)if(e!==o){let gap=dist(e,o)||1;if(gap<47)move(e,(e.x-o.x)/gap*dt*62,(e.y-o.y)/gap*dt*62)}
+ let dx=p.x-e.x
+ if(e.k===3)e.y+=cl(p.y-e.y,-135*dt,135*dt)
+ e.moving=Math.abs(dx)>(boss?165:ranged?260:36)
+ if(e.moving)e.x+=Math.sign(dx)*v
+ else if(ranged&&Math.abs(dx)<115)e.x-=Math.sign(dx)*v
+ for(let o of enemies)if(e!==o&&Math.abs(e.x-o.x)<48)e.x+=Math.sign(e.x-o.x)*dt*68
+ e.x=cl(e.x,40,end-40)
  if((e.cd-=dt)<=0&&(ranged||d<56)){
  e.wind=boss?.74:.34;e.aim=a;e.mark={x:p.x,y:p.y};e.cd=boss?1.05:ranged?2.15:.8
  }
@@ -143,8 +171,11 @@ function update(dt){
  shots=shots.filter(b=>{
  b.x+=b.u*dt;b.y+=b.v*dt
  if(b.bad){if(dist(b,p)<24){hurt();return false}}
- else for(let e of enemies)if(e.hp>0&&dist(b,e)<(e.k===5?60:32)){hit(e,2*p.power);return false}
- return b.x>-10&&b.x<970&&b.y>120&&b.y<580})
+ else for(let e of enemies)if(e.hp>0&&dist(b,e)<(e.k===5?80:36)){
+ if(b.flame){flash(b,'#ff842f',125);for(let z of enemies)if(dist(e,z)<135)hit(z,5*p.power)}
+ else hit(e,2*p.power)
+ return false}
+ return b.x>-10&&b.x<end+10&&b.y>120&&b.y<580})
  hazards=hazards.filter(h=>{
   if((h.life-=dt)>0)return true
   flash({...h,y:h.y+30},red,96);if(dist(p,h)<69)hurt();sound(170,32,.27);return false
@@ -165,7 +196,7 @@ function actor(o){
  g.fillStyle='#0a041da6';g.beginPath();g.ellipse(0,0,size*.38,10,0,0,7);g.fill()
  if(o===p){
  g.save();g.scale(1,.33);arc(0,0,45,o.inv>0?ice:gold,4);g.restore()
- if(o.atk>0&&!k){g.save();g.translate(0,-31);g.rotate(o.angle);arc(0,0,101,gold,9,-1.5,1.5);arc(0,0,109,'white',3,-1.3,1.3);g.restore()}
+ if(o.atk>0&&!k&&o.swing){g.save();g.translate(0,-31);g.rotate(o.angle);arc(0,0,101,gold,9,-1.5,1.5);arc(0,0,109,'white',3,-1.3,1.3);g.restore()}
  }else{
  if(o.wind>0){
  if(k<4)arc(o.mark.x-o.x,o.mark.y-o.y-14,54,red,4)
@@ -177,35 +208,75 @@ function actor(o){
  if(o.hit>0)g.filter='brightness(3)'
  else if(o.slow>0)g.filter='hue-rotate(145deg) brightness(1.6)'
  if(o.inv>0&&sin(time*26)<0)g.globalAlpha=.6
- if(o.wind>0||o.atk>0)g.rotate(-.12)
+ if(o.wind>0||o.atk>0)g.rotate(.15);else if(o.moving)g.rotate(.06*sin(time*17));if(o.roll>0)g.rotate(.34)
  if(atlas.naturalWidth)g.drawImage(atlas,k%3*256,k<3?0:256,256,256,-size/2,-size+size*.05+(k===3?bounce*8-18:bounce*(o.moving?5:2)),size,size)
  g.restore()
+}
+function stone(x,y,w,h){
+ rect(x-2,y,w+4,h,'#100921')
+ for(let i=0;i<w;i+=40){
+ let a=Math.min(38,w-i)
+ rect(x+i,y+4,a,h-8,i%80?'#403058':'#30244b')
+ rect(x+i,y+5,a,4,'#926384');rect(x+i,y+11,a,3,'#513d67')
+ rect(x+i+4,y+h-9,a-6,3,'#211738')}
+ if(bg.naturalWidth){
+ g.save();g.globalAlpha=.52
+ for(let i=0;i<w;i+=80){let sw=Math.min(w-i,80)
+ g.drawImage(bg,42+i%640,411,sw,42,x+i,y+4,sw,h-5)}
+ g.restore()}
+ rect(x,y,w,3,gold)
+}
+function world(){
+ g.save();g.translate(-Math.round(cam),0)
+ stone(0,465,end,40);stone(-15,505,end+30,48)
+ for(let [x,y,w] of ledges){
+ stone(x,y,w,26)
+ for(let n of [x+22,x+w-22])for(let i=0;i<4;i++)rect(n+i*2,y+26+i*4,18-i*4,4,'#21142e')
+ }
+ for(let o of gems){
+ g.save();g.translate(o.x,o.y+5*sin(time*4));g.rotate(PI/4);g.shadowColor=gold;g.shadowBlur=16;rect(-9,-9,18,18,gold);rect(-6,-6,9,9,'white');g.restore()}
+ for(let a of arcs){
+ g.save();g.shadowBlur=17;g.shadowColor=ice;g.beginPath();g.moveTo(a.x,a.y)
+ for(let i=1;i<=16;i++)g.lineTo(a.x+(a.u-a.x)*i/16,a.y+(a.v-a.y)*i/16+(i===16?0:36*R()-18))
+ for(let [w,col] of [[8,'#645aff'],[4,ice],[2,'white']]){g.strokeStyle=col;g.lineWidth=w;g.stroke()}g.restore()}
 }
 function draw(ms){
  g.save();g.imageSmoothingEnabled=false
  if(shake&&state==='fight')g.translate((R()-.5)*shake,(R()-.5)*shake)
- if(bg.naturalWidth)g.drawImage(bg,0,0,960,540)
+ if(bg.naturalWidth){
+ let offset=state==='title'?0:cam*.29%1440
+ for(let i=0;i<2;i++)g.drawImage(bg,i*1440-offset,-26,1440,810)
+ }
  for(let i=0;i<66;i++)rect((i*103+sin(ms*.001+i)*26)%960,540-(ms*.035+i*53)%540,2,3,'#ffb24fa8')
  if(state!=='title'&&p){
  rect(0,0,960,540,['#00000000','#4322ad40','#b404182b','#004b9344','#73061444'][stage-1])
+ world()
  for(let h of hazards){arc(h.x,h.y,69,red,3);arc(h.x,h.y,69*h.life,gold,4);text('!',h.x,h.y+8,red,26)}
  ;[...enemies,p].filter(o=>o.hp>0).sort((a,b)=>a.y-b.y).forEach(actor)
  for(let b of shots){
  g.save();g.translate(b.x,b.y-30);g.rotate(atan2(b.v,b.u))
- g.shadowBlur=13;g.shadowColor=b.col
+ if(b.flame)g.scale(2,2);g.shadowBlur=13;g.shadowColor=b.col
  for(let i=5;i>=0;i--){g.globalAlpha=1-i*.15;arc(-i*5,0,5-i*.7,b.col,6)}
- rect(-6,-3,12,6,'white');g.restore()}
+ if(b.flame){
+ g.fillStyle='#ffcf44';g.beginPath();g.arc(0,0,7,0,7);g.fill()
+ g.fillStyle='#fff8cd';g.beginPath();g.arc(1,0,4,0,7);g.fill()
+ for(let i=1;i<=8;i++)rect(-i*4,sin(time*29+i*4)*8,2,2,gold)
+ }else rect(-6,-3,12,6,'white')
+ g.restore()}
  for(let b of bursts){
  let q=1-b.life/.4
  g.globalAlpha=1-q;arc(b.x,b.y,b.r*q,b.col,6)
  for(let i=0;i<22;i++){let a=i*2.4,r=b.r*q*(.6+i%4*.16);rect(b.x+r*cos(a),b.y+r*sin(a),5,5,i%2?'white':b.col)}
  g.globalAlpha=1}
+ g.restore()
+ if(enemies.some(e=>e.x<cam))text('◀',32,230,gold,28)
+ if(enemies.some(e=>e.x>cam+960))text('▶',925,230,gold,28)
  rect(0,0,960,58,'#0e041ceb');rect(0,57,960,2,'#bb723f')
  text(p.k?'WIZARD':'KNIGHT',23,23,gold,16,'left')
  for(let i=0;i<p.max;i++)rect(23+i*14,33,11,13,i<p.hp?'#ff5262':'#553047')
  text('FLOOR '+stage+' / 5',480,21,ice,14);text(titles[stage-1].toUpperCase(),480,45,'white',20)
  text(String(score).padStart(7,'0'),866,37,gold,22,'right')
- for(let [x,k,name] of [[210,'cast',p.k?'FROST':'SUN'],[660,'dash','DASH']])text(name+' '+(p[k]>0?p[k].toFixed(1):'READY'),x,35,p[k]>0?'#ae99bf':ice,15,'left')
+ for(let [x,k,name] of [[202,'cast','K FIRE'],[605,'bolt','L ZAP']])text(name+' '+(p[k]>0?p[k].toFixed(1):'READY'),x,35,p[k]>0?'#ae99bf':ice,15,'left')
  let boss=enemies.find(e=>e.k===5);if(boss&&boss.hp<=boss.max*.55)text('INFERNO • DODGE THE MARKS',480,88,gold);if(boss)rect(0,59,960*boss.hp/boss.max,6,red)
  }
  g.restore()
